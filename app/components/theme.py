@@ -1,0 +1,555 @@
+"""Identidade visual moderna, biblioteca de ícones SVG, formatação e gradiente sutil de tabelas."""
+
+from __future__ import annotations
+
+import html
+import math
+from pathlib import Path
+import sys
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from carteira.db import DEFAULT_DB_PATH, PortfolioRepository  # noqa: E402
+
+PALETTE = {
+    "primary": "#0D9488",      # teal esmeralda moderno
+    "primary_dark": "#0F766E",
+    "secondary": "#2563EB",    # azul institucional
+    "accent": "#D97706",       # âmbar quente
+    "purple": "#7C3AED",       # violeta
+    "positive": "#10B981",     # verde esmeralda
+    "negative": "#EF4444",     # coral/vermelho suave
+    "muted": "#64748B",        # ardósia
+    "ink": "#0F172A",
+    "grid": "#E2E8F0",
+}
+
+CLASS_COLORS = {
+    "Ações B3": "#0D9488",
+    "Renda Fixa": "#2563EB",
+    "Ações EUA": "#7C3AED",
+    "Cripto": "#D97706",
+}
+
+# Biblioteca de ícones SVG minimalistas (traço 1.8px estilo Lucide/Linear)
+SVG_ICONS: dict[str, str] = {
+    "brand": (
+        '<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<rect width="32" height="32" rx="9" fill="url(#brand_grad)"/>'
+        '<path d="M9 21V15.5M14 21V11.5M19 21V14M24 21V9.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>'
+        '<circle cx="24" cy="9.5" r="1.6" fill="#A7F3D0"/>'
+        '<defs><linearGradient id="brand_grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">'
+        '<stop stop-color="#0F766E"/><stop offset="1" stop-color="#14B8A6"/>'
+        '</linearGradient></defs></svg>'
+    ),
+    "overview": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<rect x="3" y="3" width="7" height="9" rx="1.5"/>'
+        '<rect x="14" y="3" width="7" height="5" rx="1.5"/>'
+        '<rect x="14" y="12" width="7" height="9" rx="1.5"/>'
+        '<rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>'
+    ),
+    "custody": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/>'
+        '<path d="M21 12H16a2 2 0 0 0 0 4h5v-4Z"/></svg>'
+    ),
+    "dividends": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="9"/>'
+        '<path d="M14.8 9A2.5 2.5 0 0 0 12 7.5h-1a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-1a2.5 2.5 0 0 1-2.8-1.5"/>'
+        '<path d="M12 6v1.5M12 16.5V18"/></svg>'
+    ),
+    "risk": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M3 3v18h18"/>'
+        '<path d="m7 15 4-4 3 3 6-7"/>'
+        '<path d="M17 7h3v3"/></svg>'
+    ),
+    "deposits": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M3 10h18M5 6l7-3 7 3M4 21h16M6 10v8M10 10v8M14 10v8M18 10v8"/></svg>'
+    ),
+    "settings": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M12 3v12m0 0-4-4m4 4 4-4"/>'
+        '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>'
+    ),
+    "target": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>'
+    ),
+    "shield": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/>'
+        '<path d="m9 12 2 2 4-4"/></svg>'
+    ),
+    "bars": (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M5 20V12M12 20V6M19 20v-9"/></svg>'
+    ),
+}
+
+
+def apply_page_style() -> None:
+    st.markdown(
+        """
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        html, body, [class*="css"] {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .block-container {
+            padding-top: 1.6rem;
+            padding-bottom: 3rem;
+            max-width: 1440px;
+        }
+
+        /* Sidebar refinada */
+        section[data-testid="stSidebar"] {
+            border-right: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .brand-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.45rem 0.2rem 0.9rem 0.2rem;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            margin-bottom: 0.9rem;
+        }
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+        }
+        .brand-title {
+            font-size: 1.02rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+            margin: 0;
+        }
+        .brand-sub {
+            font-size: 0.74rem;
+            color: #64748B;
+            margin: 2px 0 0 0;
+        }
+        .sidebar-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 0.5rem 0 1rem 0;
+        }
+        .sidebar-meta-item {
+            background: rgba(15, 118, 110, 0.05);
+            border: 1px solid rgba(15, 118, 110, 0.14);
+            border-radius: 8px;
+            padding: 0.45rem 0.6rem;
+        }
+        .sidebar-meta-label {
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748B;
+            font-weight: 600;
+        }
+        .sidebar-meta-val {
+            font-size: 0.82rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            margin-top: 2px;
+        }
+
+        /* Cabeçalho de página moderno */
+        .page-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 1rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+        }
+        .page-hero-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .page-icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(37, 99, 235, 0.09));
+            border: 1px solid rgba(13, 148, 136, 0.24);
+            color: #0F766E;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .page-icon-box svg {
+            width: 22px;
+            height: 22px;
+        }
+        .page-title {
+            font-size: 1.55rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            color: #0F172A;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .page-subtitle {
+            font-size: 0.88rem;
+            color: #64748B;
+            line-height: 1.35;
+            margin: 3px 0 0 0 !important;
+            padding: 0 !important;
+        }
+        .page-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.32rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #0F766E;
+            background: rgba(13, 148, 136, 0.10);
+            border: 1px solid rgba(13, 148, 136, 0.22);
+            white-space: nowrap;
+        }
+        .page-badge-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10B981;
+            display: inline-block;
+        }
+
+        /* Cabeçalho de seção */
+        .section-hdr {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 1.05rem 0 0.55rem 0;
+        }
+        .section-hdr-icon {
+            width: 18px;
+            height: 18px;
+            color: #0D9488;
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .section-hdr-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+        .section-hdr-text {
+            font-size: 1.02rem;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            color: #0F172A;
+            line-height: 1.25;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        /* Cards KPI (st.metric): fundo branco nítido, alto contraste e altura uniforme */
+        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] > div,
+        div[data-testid="stMetric"] {
+            height: 100%;
+        }
+        div[data-testid="stMetric"] {
+            background: #FFFFFF !important;
+            border: 1px solid #E2E8F0 !important;
+            border-top: 3px solid #0D9488 !important;
+            border-radius: 12px;
+            padding: 0.9rem 1.05rem;
+            min-height: 118px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        div[data-testid="stMetric"] label[data-testid="stMetricLabel"] {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569 !important;
+        }
+        div[data-testid="stMetric"] label[data-testid="stMetricLabel"] p {
+            color: #475569 !important;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
+            font-size: 1.45rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #0F172A !important;
+            font-variant-numeric: tabular-nums;
+            margin-top: 2px;
+        }
+        div[data-testid="stMetric"] div[data-testid="stMetricDelta"] {
+            margin-top: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Abas (st.tabs) com visual limpo */
+        button[data-baseweb="tab"] {
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_page_header(title: str, subtitle: str, icon: str = "overview", badge: str | None = None) -> None:
+    svg = SVG_ICONS.get(icon, SVG_ICONS["overview"])
+    badge_html = (
+        f'<div class="page-badge"><span class="page-badge-dot"></span>{html.escape(badge)}</div>'
+        if badge
+        else ""
+    )
+    st.markdown(
+        f"""
+        <div class="page-hero">
+            <div class="page-hero-left">
+                <div class="page-icon-box">{svg}</div>
+                <div>
+                    <div class="page-title">{html.escape(title)}</div>
+                    <div class="page-subtitle">{html.escape(subtitle)}</div>
+                </div>
+            </div>
+            {badge_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_section_header(title: str, icon: str = "bars") -> None:
+    svg = SVG_ICONS.get(icon, SVG_ICONS["bars"])
+    st.markdown(
+        f"""
+        <div class="section-hdr">
+            <span class="section-hdr-icon">{svg}</span>
+            <div class="section-hdr-text">{html.escape(title)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_sidebar_brand(meta: dict[str, str] | None = None, cdi_data: str | None = None, usdbrl: float | None = None) -> None:
+    with st.sidebar:
+        st.markdown(
+            f"""
+            <div class="brand-card">
+                <div class="brand-icon">{SVG_ICONS['brand']}</div>
+                <div>
+                    <p class="brand-title">Portfolio Studio</p>
+                    <p class="brand-sub">SQLite · Yahoo Finance · BCB</p>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if meta is not None:
+            yf_dt = (meta.get("ultima_sync_yahoo") or "—")[:10]
+            bcb_dt = (meta.get("ultima_sync_bcb") or "—")[:10]
+            cdi_lbl = cdi_data or "—"
+            fx_lbl = f"R$ {usdbrl:.4f}" if usdbrl else "—"
+            st.markdown(
+                f"""
+                <div class="sidebar-meta-grid">
+                    <div class="sidebar-meta-item">
+                        <div class="sidebar-meta-label">Cotações</div>
+                        <div class="sidebar-meta-val">{html.escape(yf_dt)}</div>
+                    </div>
+                    <div class="sidebar-meta-item">
+                        <div class="sidebar-meta-label">BCB / CDI</div>
+                        <div class="sidebar-meta-val">{html.escape(cdi_lbl)}</div>
+                    </div>
+                    <div class="sidebar-meta-item">
+                        <div class="sidebar-meta-label">USDBRL</div>
+                        <div class="sidebar-meta-val">{html.escape(fx_lbl)}</div>
+                    </div>
+                    <div class="sidebar-meta-item">
+                        <div class="sidebar-meta-label">Sync BCB</div>
+                        <div class="sidebar-meta-val">{html.escape(bcb_dt)}</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def get_repo() -> PortfolioRepository:
+    return PortfolioRepository(DEFAULT_DB_PATH)
+
+
+def fmt_brl(val: float | None) -> str:
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return "—"
+    return f"R$ {val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def fmt_usd(val: float | None) -> str:
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return "—"
+    return f"US$ {val:,.2f}"
+
+
+def fmt_pct(val: float | None, signed: bool = False) -> str:
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return "—"
+    fmt = f"{val * 100:+.2f}%" if signed else f"{val * 100:.2f}%"
+    return fmt.replace(".", ",")
+
+
+def _diverging_rgba_css(
+    val: float,
+    max_abs: float,
+    max_alpha: float = 0.40,
+    deadzone: float = 0.015,
+) -> str:
+    """Gradiente sutil divergente (verde esmeralda para positivo, coral suave para negativo)."""
+    if val is None or (isinstance(val, float) and (math.isnan(val) or math.isinf(val))):
+        return ""
+    if max_abs <= 0:
+        return ""
+    ratio = min(abs(float(val)) / float(max_abs), 1.0)
+    if ratio < deadzone:
+        return ""
+    alpha = round(0.06 + (ratio ** 0.75) * (max_alpha - 0.06), 3)
+    weight = 600 if ratio > 0.55 else 400
+    if val > 0:
+        return f"background-color: rgba(46, 160, 107, {alpha}); font-weight: {weight};"
+    return f"background-color: rgba(224, 90, 82, {alpha}); font-weight: {weight};"
+
+
+def _positive_tint_css(
+    val: float,
+    max_val: float,
+    rgb: tuple[int, int, int] = (46, 160, 107),
+    max_alpha: float = 0.20,
+) -> str:
+    """Sombreado unidirecional sutil para colunas de magnitude."""
+    if val is None or (isinstance(val, float) and (math.isnan(val) or math.isinf(val))) or val <= 0 or max_val <= 0:
+        return ""
+    ratio = min(float(val) / float(max_val), 1.0)
+    alpha = round(0.04 + ratio * (max_alpha - 0.04), 3)
+    r, g, b = rgb
+    return f"background-color: rgba({r}, {g}, {b}, {alpha});"
+
+
+def _signal_pill_css(val: object) -> str:
+    txt = str(val or "")
+    if txt.startswith("▲"):
+        return "color: #0F766E; background-color: rgba(16, 185, 129, 0.14); font-weight: 600;"
+    if txt.startswith("▼"):
+        return "color: #B91C1C; background-color: rgba(239, 68, 68, 0.12); font-weight: 600;"
+    if txt == "BESST":
+        return "color: #0F766E; font-weight: 600;"
+    return ""
+
+
+def style_financial_table(
+    df: pd.DataFrame,
+    diverging_cols: dict[str, float | None] | None = None,
+    tint_cols: dict[str, tuple[int, int, int]] | None = None,
+    signal_cols: list[str] | None = None,
+    formatters: dict[str, Callable | str] | None = None,
+):
+    """Aplica gradiente condicional sutil nos extremos e formatação BR preservando ordenação numérica."""
+    styler = df.style
+
+    if diverging_cols:
+        for col, cap in diverging_cols.items():
+            if col not in df.columns:
+                continue
+            serie = pd.to_numeric(df[col], errors="coerce").dropna()
+            if serie.empty:
+                continue
+            if cap is not None and cap > 0:
+                max_abs = float(cap)
+            else:
+                abs_vals = serie.abs().to_numpy()
+                p90 = float(np.percentile(abs_vals, 90)) if len(abs_vals) >= 4 else float(abs_vals.max())
+                max_abs = max(p90 * 1.25, float(abs_vals.max()) * 0.6, 1e-6)
+            styler = styler.map(lambda v, m=max_abs: _diverging_rgba_css(v, m), subset=[col])
+
+    if tint_cols:
+        for col, rgb in tint_cols.items():
+            if col not in df.columns:
+                continue
+            serie = pd.to_numeric(df[col], errors="coerce").dropna()
+            max_v = float(serie.max()) if not serie.empty else 0.0
+            styler = styler.map(lambda v, m=max_v, c=rgb: _positive_tint_css(v, m, rgb=c), subset=[col])
+
+    if signal_cols:
+        for col in signal_cols:
+            if col in df.columns:
+                styler = styler.map(_signal_pill_css, subset=[col])
+
+    if formatters:
+        valid_fmts = {k: v for k, v in formatters.items() if k in df.columns}
+        if valid_fmts:
+            styler = styler.format(valid_fmts, na_rep="—")
+
+    return styler
+
+
+def style_plotly(fig: go.Figure, height: int = 380, legend_top: bool = True) -> go.Figure:
+    layout_kwargs = dict(
+        height=height,
+        margin=dict(l=16, r=16, t=44, b=16),
+        hovermode="x unified",
+        template="plotly_white",
+        font=dict(family="Inter, -apple-system, BlinkMacSystemFont, sans-serif", size=12, color="#334155"),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        hoverlabel=dict(bgcolor="#0F172A", font_color="#F8FAFC", bordercolor="#0F172A"),
+    )
+    if legend_top:
+        layout_kwargs["legend"] = dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="right",
+            x=1,
+            bgcolor="rgba(0,0,0,0)",
+        )
+    fig.update_layout(**layout_kwargs)
+    fig.update_xaxes(showgrid=False, linecolor="#E2E8F0", tickfont=dict(color="#64748B"))
+    fig.update_yaxes(gridcolor="rgba(148, 163, 184, 0.18)", zerolinecolor="rgba(148, 163, 184, 0.35)", tickfont=dict(color="#64748B"))
+    return fig
