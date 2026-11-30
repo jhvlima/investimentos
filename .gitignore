@@ -1,0 +1,36 @@
+# Ambiente Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# Dados financeiros pessoais e arquivos locais sensíveis (NUNCA versionar)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.xlsx
+*.xls
+*.pdf
+
+# Configurações locais e segredos
+.env
+.env.*
+.ai-memory.toml
+*.pem
+*.key
+credentials*.json
+token*.json
+
+# Logs e sistema
+*.log
+.DS_Store
+Thumbs.db

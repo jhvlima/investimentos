@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "carteira-investimentos"
+version = "0.1.0"
+description = "Motor contábil, análise de dados e dashboard para carteira de investimentos multi-classe."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.1",
+    "numpy>=1.26",
+    "openpyxl>=3.1",
+    "yfinance>=0.2.50",
+    "requests>=2.31",
+    "plotly>=5.22",
+    "streamlit>=1.38",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "jupyterlab>=4.2",
+    "seaborn>=0.13",
+    "matplotlib>=3.9",
+]
+
+[project.scripts]
+carteira = "carteira.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
