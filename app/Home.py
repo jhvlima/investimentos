@@ -65,6 +65,7 @@ render_sidebar_brand(
 )
 with st.sidebar:
     if st.button("Recarregar dados", icon=":material/refresh:", width="stretch"):
+        st.session_state["_turso_pulled"] = False
         st.cache_data.clear()
         st.rerun()
 

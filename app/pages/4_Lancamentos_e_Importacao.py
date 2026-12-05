@@ -14,9 +14,12 @@ if str(ROOT) not in sys.path:
 
 from app.components.auth import is_demo_mode  # noqa: E402
 from app.components.theme import (  # noqa: E402
+    _get_streamlit_turso_config,
     apply_page_style,
+    ensure_cloud_synced,
     fmt_brl,
     get_repo,
+    push_cloud_if_configured,
     render_page_header,
     render_section_header,
     render_sidebar_brand,
@@ -133,6 +136,7 @@ with tab_op:
                 )
                 if ok:
                     st.cache_data.clear()
+                    push_cloud_if_configured(repo)
                     st.success(f"Operação registrada: {tipo_op} de {qtd_op} {ticker_in} em {dt_op.isoformat()}.")
                 else:
                     st.warning("Operação idêntica já existe no banco (deduplicada).")
@@ -175,6 +179,7 @@ with tab_rf:
                         observacao=obs_rf,
                     )
                     st.cache_data.clear()
+                    push_cloud_if_configured(repo)
                     st.success(f"Título cadastrado: {emissor} — {produto} ({fmt_brl(valor_ap)}).")
 
     with c_rf2:
@@ -209,6 +214,7 @@ with tab_rf:
                     )
                     if ok:
                         st.cache_data.clear()
+                        push_cloud_if_configured(repo)
                         st.success(f"Resgate registrado para título #{tid_sel}.")
 
 # ---- ABA 3: IMPORTAR EXTRATO B3 ----
@@ -232,6 +238,7 @@ with tab_b3:
                 uploaded.seek(0)
                 res_imp = importar_extrato_b3(uploaded, repo, nome_arquivo=uploaded.name)
                 st.cache_data.clear()
+                push_cloud_if_configured(repo)
                 st.success(f"{res_imp.proventos_novos} novos proventos importados com sucesso!")
         else:
             st.info("Todos os proventos deste arquivo já estão no banco local (nada a duplicar).")
@@ -262,6 +269,56 @@ with tab_sync:
             tmp_path.write_bytes(up_planilha.getvalue())
             res_m = migrar_planilha_drive(tmp_path, repo)
             st.cache_data.clear()
+            push_cloud_if_configured(repo)
             st.success(
                 f"Migração executada: +{res_m.operacoes_b3} B3, +{res_m.operacoes_eua} EUA, +{res_m.proventos} proventos."
             )
+
+    st.divider()
+    render_section_header("Sincronização Turso Cloud e Backup Local", icon="settings")
+    turso_cfg = _get_streamlit_turso_config()
+    col_t1, col_t2, col_t3 = st.columns(3)
+    with col_t1:
+        if st.button(
+            "Puxar do Turso (Nuvem -> App)",
+            icon=":material/cloud_download:",
+            disabled=turso_cfg is None,
+            width="stretch",
+        ):
+            with st.spinner("Sincronizando dados do Turso para o banco local..."):
+                changed = ensure_cloud_synced(repo, force=True)
+            if changed:
+                st.success("Dados atualizados a partir do Turso Cloud.")
+                st.rerun()
+            else:
+                err = st.session_state.get("_turso_error")
+                if err:
+                    st.error(f"Falha ao puxar do Turso: {err}")
+                else:
+                    st.info("Turso conectado (sem registros novos para aplicar).")
+    with col_t2:
+        if st.button(
+            "Enviar para o Turso (App -> Nuvem)",
+            icon=":material/cloud_upload:",
+            disabled=turso_cfg is None,
+            width="stretch",
+        ):
+            with st.spinner("Enviando dados locais para o Turso Cloud..."):
+                ok_push = push_cloud_if_configured(repo)
+            if ok_push:
+                st.success("Banco local enviado para o Turso Cloud com sucesso!")
+    with col_t3:
+        if repo.db_path.exists():
+            st.download_button(
+                "Baixar backup SQLite (.db)",
+                data=repo.db_path.read_bytes(),
+                file_name="carteira.db",
+                mime="application/octet-stream",
+                icon=":material/download:",
+                width="stretch",
+            )
+    if turso_cfg is None:
+        st.caption(
+            "Turso Cloud não configurado neste ambiente. Defina `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` "
+            "em `.env` ou em `.streamlit/secrets.toml`."
+        )

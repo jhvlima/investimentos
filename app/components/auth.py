@@ -56,6 +56,7 @@ def render_auth_sidebar() -> None:
         st.caption("Modo Privado · Dados reais")
         if st.button("Sair (voltar ao Demo)", icon=":material/logout:", key="_btn_logout", width="stretch"):
             st.session_state["_portfolio_authenticated"] = False
+            st.session_state["_turso_pulled"] = False
             st.cache_data.clear()
             st.rerun()
         return
@@ -68,6 +69,7 @@ def render_auth_sidebar() -> None:
             if ok:
                 if hmac.compare_digest(pwd, expected):
                     st.session_state["_portfolio_authenticated"] = True
+                    st.session_state["_turso_pulled"] = False
                     st.cache_data.clear()
                     st.rerun()
                 else:

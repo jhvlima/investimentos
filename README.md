@@ -8,7 +8,7 @@ Sistema local em Python para consolidar, auditar e visualizar uma carteira de in
 investimentos/
 ├── .streamlit/
 │   ├── config.toml                  # Identidade visual e config headless de produção
-│   └── secrets.toml.example         # Modelo de segredos (APP_PASSWORD / CARTEIRA_DB_PATH)
+│   └── secrets.toml.example         # Modelo de segredos (APP_PASSWORD / TURSO_*)
 ├── app/                             # Dashboard interativo (Streamlit + Plotly)
 │   ├── Home.py                      # Visão Geral Consolidada (TWR, XIRR, benchmarks)
 │   ├── components/
@@ -24,7 +24,7 @@ investimentos/
 ├── scripts/
 │   └── gerar_dados_demo.py          # Gera banco fictício para demonstração
 ├── src/carteira/
-│   ├── db/                          # Schema SQLite e repositório tipado
+│   ├── db/                          # Schema SQLite, repositório e sync Turso Cloud
 │   ├── ingest/                      # Migração de planilha e importador B3 idempotente
 │   ├── market/                      # Coleta Yahoo Finance + API SGS (CDI/SELIC/IPCA)
 │   ├── engine/                      # Motor contábil, Renda Fixa, Barsi, TWR/XIRR e risco
@@ -87,18 +87,36 @@ pytest -v
 
 ## Deploy
 
-> **Nota sobre persistência em nuvem**: em containers efêmeros (Streamlit Community Cloud ou Cloud Run sem volume montado), o arquivo `data/carteira.db` é reinicializado quando a instância reinicia. Para persistência contínua entre dispositivos (desktop + mobile), monte um volume persistente apontando `CARTEIRA_DB_PATH` ou conecte um banco gerenciado (Supabase/Turso/Firestore).
+> **Persistência compartilhada (Desktop + Celular)**: o projeto suporta sincronização automática com o **Turso Cloud** (SQLite gerenciado gratuito via API HTTP v2). No **Modo Privado**, o Streamlit puxa o banco da nuvem ao logar e envia cada novo lançamento automaticamente; visitantes no **Modo Demo** continuam isolados em `data/demo.db`.
 
-### 1. Streamlit Community Cloud (gratuito)
+### 1. Conectar Turso Cloud (PC + Celular sincronizados)
+
+1. Crie uma conta gratuita em **https://turso.tech** e crie um banco (ex.: `carteira`).
+2. Copie a **Database URL** (`libsql://...`) e gere um **Auth Token**.
+3. Crie um arquivo `.env` na raiz do projeto (já ignorado pelo `.gitignore`) com:
+   ```env
+   TURSO_DATABASE_URL=libsql://seu-banco.turso.io
+   TURSO_AUTH_TOKEN=seu-token-aqui
+   ```
+4. Envie seus dados locais atuais para o Turso uma única vez:
+   ```bash
+   carteira turso-push
+   ```
+5. No **Streamlit Community Cloud** (**App settings → Secrets**), cole:
+   ```toml
+   APP_PASSWORD = "sua-senha-forte"
+   TURSO_DATABASE_URL = "libsql://seu-banco.turso.io"
+   TURSO_AUTH_TOKEN = "seu-token-aqui"
+   ```
+   A partir daí, novos lançamentos no celular atualizam o Turso e você pode puxá-los no PC com `carteira turso-pull` (ou enviá-los do PC com `carteira turso-push`).
+
+### 2. Streamlit Community Cloud (gratuito)
 
 1. Conecte o repositório `jhvlima/investimentos` (branch `main`).
 2. Defina **Main file path** como `app/Home.py` e Python `3.12` (o `requirements.txt` na raiz é detectado automaticamente).
-3. Em **App settings → Secrets**, adicione uma senha para ativar a Vitrine Demo Pública + Login Privado:
-   ```toml
-   APP_PASSWORD = "sua-senha-forte"
-   ```
+3. Configure **App settings → Secrets** com `APP_PASSWORD` e suas credenciais `TURSO_*` acima.
 
-### 2. Google Cloud Run / Docker
+### 3. Google Cloud Run / Docker
 
 ```bash
 # Build e teste local do container

@@ -29,6 +29,8 @@ def test_streamlit_page_renders_without_exception(page_rel: str, monkeypatch: py
     monkeypatch.delenv("CARTEIRA_DEMO_DB_PATH", raising=False)
     monkeypatch.delenv("CARTEIRA_APP_PASSWORD", raising=False)
     monkeypatch.delenv("APP_PASSWORD", raising=False)
+    monkeypatch.setenv("TURSO_DATABASE_URL", "")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
     st.cache_data.clear()
     at = AppTest.from_file(str(ROOT / page_rel), default_timeout=30)
     at.run()
@@ -46,6 +48,8 @@ def test_streamlit_page_renders_with_empty_db(
     monkeypatch.delenv("CARTEIRA_DEMO_DB_PATH", raising=False)
     monkeypatch.delenv("CARTEIRA_APP_PASSWORD", raising=False)
     monkeypatch.delenv("APP_PASSWORD", raising=False)
+    monkeypatch.setenv("TURSO_DATABASE_URL", "")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
     st.cache_data.clear()
     at = AppTest.from_file(str(ROOT / page_rel), default_timeout=30)
     at.run()
@@ -61,6 +65,8 @@ def test_public_demo_and_private_login_switch(
     monkeypatch.setenv("CARTEIRA_DEMO_DB_PATH", str(demo_db))
     monkeypatch.setenv("CARTEIRA_DB_PATH", str(private_db))
     monkeypatch.setenv("CARTEIRA_APP_PASSWORD", "segredo123")
+    monkeypatch.setenv("TURSO_DATABASE_URL", "")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
     st.cache_data.clear()
 
     # 1. Visitante sem login vê a vitrine Demo completa (demo.db é criado, private.db NÃO é tocado)
@@ -93,3 +99,41 @@ def test_public_demo_and_private_login_switch(
     assert not at.exception
     assert private_db.exists()
     assert any("Banco local inicializado e vazio" in info.value for info in at.info)
+
+
+def test_demo_mode_never_calls_turso_even_when_env_vars_set(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    demo_db = tmp_path / "demo.db"
+    private_db = tmp_path / "private.db"
+    monkeypatch.setenv("CARTEIRA_DEMO_DB_PATH", str(demo_db))
+    monkeypatch.setenv("CARTEIRA_DB_PATH", str(private_db))
+    monkeypatch.setenv("CARTEIRA_APP_PASSWORD", "segredo123")
+    monkeypatch.setenv("TURSO_DATABASE_URL", "libsql://demo-isolation.turso.io")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "tok-isolation")
+
+    pull_calls: list[Path] = []
+    monkeypatch.setattr(
+        "app.components.theme.pull_from_turso",
+        lambda db_path, config=None: pull_calls.append(Path(db_path)) or {},
+    )
+    st.cache_data.clear()
+
+    # Visitante em Modo Demo NUNCA aciona Turso
+    at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=30)
+    at.run()
+    assert not at.exception
+    assert pull_calls == []
+    assert not private_db.exists()
+
+    # Após login privado, o pull é acionado uma vez na sessão
+    at.sidebar.text_input[0].set_value("segredo123")
+    at.sidebar.button[0].click()
+    at.run()
+    assert not at.exception
+    assert len(pull_calls) == 1
+
+    # Novo render na mesma sessão usa o flag _turso_pulled e não repete pull
+    at.run()
+    assert len(pull_calls) == 1

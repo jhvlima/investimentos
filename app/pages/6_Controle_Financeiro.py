@@ -23,6 +23,7 @@ from app.components.theme import (  # noqa: E402
     fmt_brl,
     fmt_pct,
     get_repo,
+    push_cloud_if_configured,
     render_page_header,
     render_section_header,
     render_sidebar_brand,
@@ -340,6 +341,7 @@ with tab_edit:
                             fonte="app_streamlit",
                         )
                     st.cache_data.clear()
+                    push_cloud_if_configured(repo)
                     st.success(f"Lançamento salvo para {MESES_NOMES[mes_in]}/{ano_in}.")
                     st.rerun()
 
@@ -355,6 +357,7 @@ with tab_edit:
                 if st.form_submit_button("Salvar no Controle Anual", icon=":material/add_circle:", type="primary"):
                     repo.upsert_controle_resumo_mensal(int(ano_c), int(mes_c), rec_c, compras_txt, gasto_c)
                     st.cache_data.clear()
+                    push_cloud_if_configured(repo)
                     st.success(f"Resumo atualizado para {MESES_NOMES[mes_c]}/{ano_c}.")
                     st.rerun()
 
@@ -370,6 +373,7 @@ with tab_edit:
                 if st.form_submit_button("Atualizar Saldo em Conta", icon=":material/save:", type="primary"):
                     repo.set_saldo_conta("valor_em_conta_corrente", novo_cc)
                     st.cache_data.clear()
+                    push_cloud_if_configured(repo)
                     st.success(f"Valor em conta corrente atualizado para {fmt_brl(novo_cc)}.")
                     st.rerun()
 
@@ -404,6 +408,7 @@ with tab_edit:
                         for cat, pct_val in novos_pcts.items():
                             repo.upsert_orcamento_meta(int(ano_sel), cat, pct_val / 100.0)
                         st.cache_data.clear()
+                        push_cloud_if_configured(repo)
                         st.success(f"Metas de {ano_sel} salvas com sucesso!")
                         st.rerun()
 
@@ -415,6 +420,7 @@ with tab_edit:
                 tmp_cf.write_bytes(up_cf.getvalue())
                 res_cf = migrar_controle_financeiro(tmp_cf, repo)
                 st.cache_data.clear()
+                push_cloud_if_configured(repo)
                 st.success(
                     f"Importado: {res_cf.metas} metas, {res_cf.gastos_registros} gastos e {res_cf.resumos_controle} meses de controle."
                 )

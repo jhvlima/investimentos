@@ -22,6 +22,7 @@ from app.components.theme import (  # noqa: E402
     fmt_pct,
     fmt_usd,
     get_repo,
+    push_cloud_if_configured,
     render_page_header,
     render_section_header,
     render_sidebar_brand,
@@ -236,6 +237,7 @@ else:
                 )
                 if ok:
                     st.cache_data.clear()
+                    push_cloud_if_configured(repo)
                     st.success(f"Aporte de {fmt_brl(valor_brl_ap)} na corretora {corr_final} registrado!")
                     st.rerun()
                 else:
@@ -254,6 +256,7 @@ else:
             if st.form_submit_button("Atualizar Saldo em Conta", icon=":material/save:", type="primary"):
                 repo.set_saldo_conta("saldo_conta_b3", novo_saldo)
                 st.cache_data.clear()
+                push_cloud_if_configured(repo)
                 st.success(f"Saldo em conta atualizado para {fmt_brl(novo_saldo)}.")
                 st.rerun()
 
@@ -268,5 +271,6 @@ else:
                 if st.button("Remover aporte selecionado", icon=":material/delete:"):
                     if repo.delete_aporte_caixa(id_del):
                         st.cache_data.clear()
+                        push_cloud_if_configured(repo)
                         st.success(f"Aporte #{id_del} removido.")
                         st.rerun()

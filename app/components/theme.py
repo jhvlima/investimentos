@@ -24,7 +24,15 @@ from app.components.auth import (  # noqa: E402
     render_auth_sidebar,
     render_demo_banner,
 )
-from carteira.db import DEFAULT_DB_PATH, PortfolioRepository  # noqa: E402
+from carteira.db import (  # noqa: E402
+    DEFAULT_DB_PATH,
+    PortfolioRepository,
+    TursoConfig,
+    get_connection,
+    get_turso_config,
+    pull_from_turso,
+    push_to_turso,
+)
 
 PALETTE = {
     "primary": "#0D9488",      # teal esmeralda moderno
@@ -418,7 +426,85 @@ def render_sidebar_brand(meta: dict[str, str] | None = None, cdi_data: str | Non
                 """,
                 unsafe_allow_html=True,
             )
+        if not is_demo_mode() and _get_streamlit_turso_config() is not None:
+            turso_err = st.session_state.get("_turso_error")
+            if turso_err:
+                st.caption(":material/cloud_off: Turso offline (usando cache local)")
+            else:
+                st.caption(":material/cloud_done: Nuvem · Turso ativo")
         render_auth_sidebar()
+
+
+def _get_streamlit_turso_config() -> TursoConfig | None:
+    cfg = get_turso_config()
+    if cfg is not None:
+        return cfg
+    try:
+        url = str(st.secrets.get("TURSO_DATABASE_URL", "")).strip()
+        token = str(st.secrets.get("TURSO_AUTH_TOKEN", "")).strip()
+        return get_turso_config(url=url, token=token)
+    except Exception:
+        return None
+
+
+def _ensure_market_cache_for_cold_container(repo: PortfolioRepository) -> None:
+    """Popula Yahoo Finance e BCB automaticamente se o contêiner estiver com cache vazio após pull."""
+    with get_connection(repo.db_path) as conn:
+        has_yf = conn.execute("SELECT 1 FROM precos_mercado LIMIT 1").fetchone() is not None
+        has_bcb = conn.execute("SELECT 1 FROM indices_bcb LIMIT 1").fetchone() is not None
+    if has_yf and has_bcb:
+        return
+    try:
+        from carteira.market import sync_indices_bcb, sync_precos_yahoo
+
+        if not has_yf:
+            sync_precos_yahoo(repo, full_refresh=False)
+        if not has_bcb:
+            sync_indices_bcb(repo, full_refresh=False)
+    except Exception:
+        pass
+
+
+def ensure_cloud_synced(repo: PortfolioRepository, force: bool = False) -> bool:
+    """Sincroniza dados privados do Turso na entrada da sessão (nunca executa no Modo Demo)."""
+    if is_demo_mode():
+        return False
+    cfg = _get_streamlit_turso_config()
+    if cfg is None:
+        return False
+    if not force and st.session_state.get("_turso_pulled"):
+        return False
+
+    try:
+        counts = pull_from_turso(repo.db_path, config=cfg)
+        st.session_state["_turso_pulled"] = True
+        st.session_state.pop("_turso_error", None)
+        if sum(counts.values()) > 0:
+            _ensure_market_cache_for_cold_container(repo)
+            st.cache_data.clear()
+            return True
+        return False
+    except Exception as exc:
+        st.session_state["_turso_pulled"] = True
+        st.session_state["_turso_error"] = str(exc)
+        return False
+
+
+def push_cloud_if_configured(repo: PortfolioRepository) -> bool:
+    """Envia alterações locais ao Turso após mutações em Modo Privado."""
+    if is_demo_mode():
+        return False
+    cfg = _get_streamlit_turso_config()
+    if cfg is None:
+        return False
+    try:
+        push_to_turso(repo.db_path, config=cfg)
+        st.session_state.pop("_turso_error", None)
+        return True
+    except Exception as exc:
+        st.session_state["_turso_error"] = str(exc)
+        st.warning(f"Salvo localmente, mas falhou ao enviar ao Turso: {exc}")
+        return False
 
 
 def _resolve_demo_db_path() -> Path:
@@ -435,6 +521,20 @@ def _resolve_demo_db_path() -> Path:
     return ROOT / "data" / "demo.db"
 
 
+def _resolve_private_db_path() -> Path:
+    env_db = os.environ.get("CARTEIRA_DB_PATH")
+    if env_db:
+        return Path(env_db)
+    try:
+        if "CARTEIRA_DB_PATH" in st.secrets:
+            sec_db = str(st.secrets["CARTEIRA_DB_PATH"]).strip()
+            if sec_db:
+                return Path(sec_db)
+    except Exception:
+        pass
+    return DEFAULT_DB_PATH
+
+
 def get_repo() -> PortfolioRepository:
     if is_demo_mode():
         demo_path = _resolve_demo_db_path()
@@ -444,17 +544,9 @@ def get_repo() -> PortfolioRepository:
             gerar_demo(demo_path)
         return PortfolioRepository(demo_path)
 
-    env_db = os.environ.get("CARTEIRA_DB_PATH")
-    if env_db:
-        return PortfolioRepository(Path(env_db))
-    try:
-        if "CARTEIRA_DB_PATH" in st.secrets:
-            sec_db = str(st.secrets["CARTEIRA_DB_PATH"]).strip()
-            if sec_db:
-                return PortfolioRepository(Path(sec_db))
-    except Exception:
-        pass
-    return PortfolioRepository(DEFAULT_DB_PATH)
+    repo = PortfolioRepository(_resolve_private_db_path())
+    ensure_cloud_synced(repo)
+    return repo
 
 
 def fmt_brl(val: float | None) -> str:
