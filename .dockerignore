@@ -29,4 +29,5 @@ token*.json
 
 tests/
 notebooks/
+mobile/
 README.md
