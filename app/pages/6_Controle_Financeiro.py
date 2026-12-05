@@ -16,6 +16,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.components.auth import is_demo_mode  # noqa: E402
+from app.components.inline_entry import (  # noqa: E402
+    render_inline_controle_resumo_table,
+    render_inline_gastos_table,
+)
 from app.components.theme import (  # noqa: E402
     CLASS_COLORS,
     PALETTE,
@@ -164,6 +168,8 @@ with tab_gastos:
     gastos_df = cf["gastos"]
     if gastos_df.empty:
         st.info("Nenhum gasto mensal registrado para este ano.")
+        if not is_demo_mode():
+            render_inline_gastos_table(repo, gastos_df, ano=int(ano_sel), key="inline_gastos_cf")
     else:
         render_section_header(f"Distribuição Mensal de Gastos por Categoria ({ano_sel})", icon="bars")
         g_plot = gastos_df.copy()
@@ -197,6 +203,8 @@ with tab_gastos:
             formatters=fmt_g,
         )
         st.dataframe(styled_g, width="stretch", hide_index=True)
+        if not is_demo_mode():
+            render_inline_gastos_table(repo, gastos_df, ano=int(ano_sel), key="inline_gastos_cf")
 
 # ---- ABA 3: CONTROLE & COMPRAS (2024..2026) ----
 with tab_ctrl:
@@ -248,49 +256,56 @@ with tab_ctrl:
         a3.metric("Saídas Conhecidas (Patr. + Gastos)", fmt_brl(aud["saidas_conhecidas"]))
         a4.metric("Diferença / Não Rastreado", fmt_brl(aud["saidas_desconhecidas"]))
 
-    if not res_anual.empty:
+    if not res_anual.empty or not is_demo_mode():
         st.divider()
         c_an1, c_an2 = st.columns([1.15, 1.35])
         with c_an1:
             render_section_header("Comparativo Anual — Recebido vs. Gasto", icon="bars")
-            fig_an = go.Figure()
-            fig_an.add_trace(go.Bar(name="Total Recebido", x=res_anual["ano"].astype(str), y=res_anual["total_recebido"], marker_color=PALETTE["primary"]))
-            fig_an.add_trace(go.Bar(name="Total Gasto", x=res_anual["ano"].astype(str), y=res_anual["total_gasto"], marker_color=PALETTE["accent"]))
-            fig_an.update_layout(barmode="group")
-            fig_an.update_yaxes(tickprefix="R$ ")
-            st.plotly_chart(style_plotly(fig_an, height=320), width="stretch")
+            if not res_anual.empty:
+                fig_an = go.Figure()
+                fig_an.add_trace(go.Bar(name="Total Recebido", x=res_anual["ano"].astype(str), y=res_anual["total_recebido"], marker_color=PALETTE["primary"]))
+                fig_an.add_trace(go.Bar(name="Total Gasto", x=res_anual["ano"].astype(str), y=res_anual["total_gasto"], marker_color=PALETTE["accent"]))
+                fig_an.update_layout(barmode="group")
+                fig_an.update_yaxes(tickprefix="R$ ")
+                st.plotly_chart(style_plotly(fig_an, height=320), width="stretch")
+            else:
+                st.info("Nenhum resumo anual cadastrado ainda.")
 
         with c_an2:
             render_section_header("Detalhe Mensal de Compras por Ano", icon="custody")
-            ano_ctrl_sel = st.selectbox("Visualizar ano", options=sorted(cf["anos_controle"], reverse=True))
-            sub_ctrl = res_ctrl[res_ctrl["ano"] == ano_ctrl_sel].copy()
-            disp_ctrl = pd.DataFrame(
-                {
-                    "Mês": sub_ctrl["mes"].map(MESES_NOMES),
-                    "Total Recebido": sub_ctrl["total_recebido"],
-                    "Compras / Eventos": sub_ctrl["compras"],
-                    "Total Gasto": sub_ctrl["total_gasto"],
-                    "Saldo": sub_ctrl["total_recebido"] - sub_ctrl["total_gasto"],
-                }
-            )
-            tot_ctrl = pd.DataFrame(
-                [
+            anos_ctrl_opts = sorted(cf["anos_controle"], reverse=True) if cf["anos_controle"] else [int(ano_sel)]
+            ano_ctrl_sel = st.selectbox("Visualizar ano", options=anos_ctrl_opts)
+            sub_ctrl = res_ctrl[res_ctrl["ano"] == ano_ctrl_sel].copy() if not res_ctrl.empty else pd.DataFrame()
+            if is_demo_mode():
+                disp_ctrl = pd.DataFrame(
                     {
-                        "Mês": "TOTAL",
-                        "Total Recebido": float(sub_ctrl["total_recebido"].sum()),
-                        "Compras / Eventos": "",
-                        "Total Gasto": float(sub_ctrl["total_gasto"].sum()),
-                        "Saldo": float((sub_ctrl["total_recebido"] - sub_ctrl["total_gasto"]).sum()),
+                        "Mês": sub_ctrl["mes"].map(MESES_NOMES),
+                        "Total Recebido": sub_ctrl["total_recebido"],
+                        "Compras / Eventos": sub_ctrl["compras"],
+                        "Total Gasto": sub_ctrl["total_gasto"],
+                        "Saldo": sub_ctrl["total_recebido"] - sub_ctrl["total_gasto"],
                     }
-                ]
-            )
-            styled_ctrl = style_financial_table(
-                pd.concat([disp_ctrl, tot_ctrl], ignore_index=True),
-                diverging_cols={"Saldo": None},
-                tint_cols={"Total Gasto": (217, 119, 6)},
-                formatters={"Total Recebido": fmt_brl, "Total Gasto": fmt_brl, "Saldo": fmt_brl},
-            )
-            st.dataframe(styled_ctrl, width="stretch", hide_index=True)
+                )
+                tot_ctrl = pd.DataFrame(
+                    [
+                        {
+                            "Mês": "TOTAL",
+                            "Total Recebido": float(sub_ctrl["total_recebido"].sum()),
+                            "Compras / Eventos": "",
+                            "Total Gasto": float(sub_ctrl["total_gasto"].sum()),
+                            "Saldo": float((sub_ctrl["total_recebido"] - sub_ctrl["total_gasto"]).sum()),
+                        }
+                    ]
+                )
+                styled_ctrl = style_financial_table(
+                    pd.concat([disp_ctrl, tot_ctrl], ignore_index=True),
+                    diverging_cols={"Saldo": None},
+                    tint_cols={"Total Gasto": (217, 119, 6)},
+                    formatters={"Total Recebido": fmt_brl, "Total Gasto": fmt_brl, "Saldo": fmt_brl},
+                )
+                st.dataframe(styled_ctrl, width="stretch", hide_index=True)
+            else:
+                render_inline_controle_resumo_table(repo, sub_ctrl, ano=int(ano_ctrl_sel), key="inline_ctrl_cf")
 
 # ---- ABA 4: LANÇAR & CONFIGURAR ----
 with tab_edit:

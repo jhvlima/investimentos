@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.components.auth import is_demo_mode  # noqa: E402
+from app.components.inline_entry import render_inline_aportes_table  # noqa: E402
 from app.components.theme import (  # noqa: E402
     PALETTE,
     apply_page_style,
@@ -90,52 +91,58 @@ with col_tab:
     )
 
     if aportes.empty:
-        st.info("Nenhum aporte registrado ainda.")
+        if is_demo_mode():
+            st.info("Nenhum aporte registrado ainda.")
+        else:
+            render_inline_aportes_table(repo, pd.DataFrame(), filtro_corr="Todas", key="inline_aportes")
     else:
         ap_vis = aportes if filtro_corr == "Todas" else aportes[aportes["corretora"] == filtro_corr]
-        soma_vis = float(ap_vis["valor_brl"].sum())
-        soma_usd = float(ap_vis["valor_usd"].fillna(0.0).sum())
+        if is_demo_mode():
+            soma_vis = float(ap_vis["valor_brl"].sum())
+            soma_usd = float(ap_vis["valor_usd"].fillna(0.0).sum())
 
-        disp_ap = pd.DataFrame(
-            {
-                "ID": ap_vis["id"].astype(str),
-                "Data": ap_vis["data"].dt.strftime("%d/%m/%Y"),
-                "Corretora": ap_vis["corretora"],
-                "Classe": ap_vis["classe"],
-                "Valor (R$)": ap_vis["valor_brl"],
-                "Valor (US$)": ap_vis["valor_usd"],
-                "VET": ap_vis["cambio_vet"],
-            }
-        )
-        linha_total = pd.DataFrame(
-            [
+            disp_ap = pd.DataFrame(
                 {
-                    "ID": "—",
-                    "Data": "TOTAL",
-                    "Corretora": filtro_corr,
-                    "Classe": f"{len(ap_vis)} aportes",
-                    "Valor (R$)": soma_vis,
-                    "Valor (US$)": soma_usd if soma_usd > 0 else None,
-                    "VET": None,
+                    "ID": ap_vis["id"].astype(str),
+                    "Data": ap_vis["data"].dt.strftime("%d/%m/%Y"),
+                    "Corretora": ap_vis["corretora"],
+                    "Classe": ap_vis["classe"],
+                    "Valor (R$)": ap_vis["valor_brl"],
+                    "Valor (US$)": ap_vis["valor_usd"],
+                    "VET": ap_vis["cambio_vet"],
                 }
-            ]
-        )
-        disp_final = pd.concat([disp_ap, linha_total], ignore_index=True)
+            )
+            linha_total = pd.DataFrame(
+                [
+                    {
+                        "ID": "—",
+                        "Data": "TOTAL",
+                        "Corretora": filtro_corr,
+                        "Classe": f"{len(ap_vis)} aportes",
+                        "Valor (R$)": soma_vis,
+                        "Valor (US$)": soma_usd if soma_usd > 0 else None,
+                        "VET": None,
+                    }
+                ]
+            )
+            disp_final = pd.concat([disp_ap, linha_total], ignore_index=True)
 
-        cols_show = ["ID", "Data", "Corretora", "Classe", "Valor (R$)"]
-        if soma_usd > 0:
-            cols_show += ["Valor (US$)", "VET"]
+            cols_show = ["ID", "Data", "Corretora", "Classe", "Valor (R$)"]
+            if soma_usd > 0:
+                cols_show += ["Valor (US$)", "VET"]
 
-        styled_ap = style_financial_table(
-            disp_final[cols_show],
-            tint_cols={"Valor (R$)": (46, 160, 107)},
-            formatters={
-                "Valor (R$)": fmt_brl,
-                "Valor (US$)": fmt_usd,
-                "VET": lambda x: f"R$ {x:.4f}" if pd.notna(x) else "—",
-            },
-        )
-        st.dataframe(styled_ap, width="stretch", hide_index=True)
+            styled_ap = style_financial_table(
+                disp_final[cols_show],
+                tint_cols={"Valor (R$)": (46, 160, 107)},
+                formatters={
+                    "Valor (R$)": fmt_brl,
+                    "Valor (US$)": fmt_usd,
+                    "VET": lambda x: f"R$ {x:.4f}" if pd.notna(x) else "—",
+                },
+            )
+            st.dataframe(styled_ap, width="stretch", hide_index=True)
+        else:
+            render_inline_aportes_table(repo, ap_vis, filtro_corr=filtro_corr, key="inline_aportes")
 
 with col_chart:
     render_section_header("Aportes Acumulados vs. Patrimônio (B3)", icon="risk")

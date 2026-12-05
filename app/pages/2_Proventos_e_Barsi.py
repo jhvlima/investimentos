@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.components.auth import is_demo_mode  # noqa: E402
+from app.components.inline_entry import render_inline_proventos_table  # noqa: E402
 from app.components.theme import (  # noqa: E402
     PALETTE,
     apply_page_style,
@@ -152,6 +154,9 @@ if not por_ativo.empty:
         },
     )
     st.dataframe(styled_pa, width="stretch", hide_index=True)
+
+if not is_demo_mode():
+    render_inline_proventos_table(repo, key="inline_proventos")
 
 st.divider()
 

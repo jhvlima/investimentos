@@ -13,6 +13,11 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.components.auth import is_demo_mode  # noqa: E402
+from app.components.inline_entry import (  # noqa: E402
+    render_inline_operacoes_table,
+    render_inline_renda_fixa_table,
+)
 from app.components.theme import (  # noqa: E402
     PALETTE,
     apply_page_style,
@@ -64,6 +69,15 @@ with tab_b3:
     b3 = cons["b3"]
     if b3.empty:
         st.info("Nenhuma ação B3 cadastrada.")
+        if not is_demo_mode():
+            render_inline_operacoes_table(
+                repo,
+                classe="ACAO_BR",
+                moeda="BRL",
+                default_corretora="Rico",
+                key="inline_ops_b3",
+                title="Histórico e Lançamento Direto — Operações B3",
+            )
     else:
         abertas = b3[b3["status"] == "ABERTA"]
         aportes_b3 = repo.get_aportes_caixa("ACAO_BR")
@@ -167,12 +181,30 @@ with tab_b3:
             else:
                 st.info("Nenhum aporte registrado.")
 
+        render_inline_operacoes_table(
+            repo,
+            classe="ACAO_BR",
+            moeda="BRL",
+            default_corretora="Rico",
+            key="inline_ops_b3",
+            title="Histórico e Lançamento Direto — Operações B3",
+        )
+
 # ---- ABA 2: AÇÕES EUA ----
 with tab_eua:
     eua = cons["eua"]
     res_eua = cons["eua_resumo"]
     if eua.empty:
         st.info("Nenhuma ação internacional cadastrada.")
+        if not is_demo_mode():
+            render_inline_operacoes_table(
+                repo,
+                classe="ACAO_EUA",
+                moeda="USD",
+                default_corretora="Inter / Avenue",
+                key="inline_ops_eua",
+                title="Histórico e Lançamento Direto — Operações EUA",
+            )
     else:
         moeda_view = st.radio("Moeda de exibição nos gráficos", ["BRL (R$)", "USD (US$)"], horizontal=True)
         k1, k2, k3, k4 = st.columns(4)
@@ -245,12 +277,23 @@ with tab_eua:
             fig_eua.update_layout(barmode="group")
             st.plotly_chart(style_plotly(fig_eua, height=330), width="stretch")
 
+        render_inline_operacoes_table(
+            repo,
+            classe="ACAO_EUA",
+            moeda="USD",
+            default_corretora="Inter / Avenue",
+            key="inline_ops_eua",
+            title="Histórico e Lançamento Direto — Operações EUA",
+        )
+
 # ---- ABA 3: RENDA FIXA ----
 with tab_rf:
     rf = cons["rf"]
     res_rf = cons["rf_resumo"]
     if rf.empty:
         st.info("Nenhum título de Renda Fixa cadastrado.")
+        if not is_demo_mode():
+            render_inline_renda_fixa_table(repo, pd.DataFrame(), key="inline_rf_titulos")
     else:
         k1, k2, k3, k4 = st.columns(4)
         k1.metric("Valor Líquido Atual (pós-IR)", fmt_brl(res_rf["valor_liquido_atual"]))
@@ -259,37 +302,40 @@ with tab_rf:
         k4.metric("Lucro Realizado (Resgates)", fmt_brl(res_rf["lucro_realizado"]), delta=f"Resgatado: {fmt_brl(res_rf['total_resgatado_liquido'])}")
 
         ativos_rf = rf[rf["status"] == "ATIVO"]
-        render_section_header("Títulos Ativos", icon="shield")
-        disp_rf = pd.DataFrame(
-            {
-                "Compra": ativos_rf["data_compra"],
-                "Emissor": ativos_rf["emissor"],
-                "Produto": ativos_rf["produto"],
-                "Indexador": ativos_rf["tipo_indexador"],
-                "Vencimento": ativos_rf["data_vencimento"],
-                "Dias Corr.": ativos_rf["dias_corridos"],
-                "Alíq. IR": ativos_rf["aliquota_ir"],
-                "Aplicado": ativos_rf["valor_aplicado"],
-                "Bruto": ativos_rf["valor_bruto_atual"],
-                "Líquido": ativos_rf["valor_liquido_atual"],
-                "Lucro Líq.": ativos_rf["lucro_liquido_aberto"],
-                "Rent. Líq.": ativos_rf["rentabilidade_liquida"],
-            }
-        )
-        styled_rf = style_financial_table(
-            disp_rf,
-            diverging_cols={"Lucro Líq.": None, "Rent. Líq.": 0.25},
-            tint_cols={"Líquido": (37, 99, 235)},
-            formatters={
-                "Alíq. IR": fmt_pct,
-                "Aplicado": fmt_brl,
-                "Bruto": fmt_brl,
-                "Líquido": fmt_brl,
-                "Lucro Líq.": fmt_brl,
-                "Rent. Líq.": lambda v: fmt_pct(v, signed=True),
-            },
-        )
-        st.dataframe(styled_rf, width="stretch", hide_index=True)
+        if is_demo_mode():
+            render_section_header("Títulos Ativos", icon="shield")
+            disp_rf = pd.DataFrame(
+                {
+                    "Compra": ativos_rf["data_compra"],
+                    "Emissor": ativos_rf["emissor"],
+                    "Produto": ativos_rf["produto"],
+                    "Indexador": ativos_rf["tipo_indexador"],
+                    "Vencimento": ativos_rf["data_vencimento"],
+                    "Dias Corr.": ativos_rf["dias_corridos"],
+                    "Alíq. IR": ativos_rf["aliquota_ir"],
+                    "Aplicado": ativos_rf["valor_aplicado"],
+                    "Bruto": ativos_rf["valor_bruto_atual"],
+                    "Líquido": ativos_rf["valor_liquido_atual"],
+                    "Lucro Líq.": ativos_rf["lucro_liquido_aberto"],
+                    "Rent. Líq.": ativos_rf["rentabilidade_liquida"],
+                }
+            )
+            styled_rf = style_financial_table(
+                disp_rf,
+                diverging_cols={"Lucro Líq.": None, "Rent. Líq.": 0.25},
+                tint_cols={"Líquido": (37, 99, 235)},
+                formatters={
+                    "Alíq. IR": fmt_pct,
+                    "Aplicado": fmt_brl,
+                    "Bruto": fmt_brl,
+                    "Líquido": fmt_brl,
+                    "Lucro Líq.": fmt_brl,
+                    "Rent. Líq.": lambda v: fmt_pct(v, signed=True),
+                },
+            )
+            st.dataframe(styled_rf, width="stretch", hide_index=True)
+        else:
+            render_inline_renda_fixa_table(repo, ativos_rf, key="inline_rf_titulos")
 
         if not ativos_rf.empty:
             render_section_header("Aplicado vs. Bruto vs. Líquido Pós-IR", icon="bars")
@@ -335,6 +381,16 @@ with tab_btc:
     res_c = cons["cripto_resumo"]
     if cripto.empty:
         st.info("Nenhum criptoativo cadastrado.")
+        if not is_demo_mode():
+            render_inline_operacoes_table(
+                repo,
+                classe="CRIPTO",
+                moeda="BRL",
+                default_corretora="BitBank",
+                key="inline_ops_cripto",
+                title="Histórico e Lançamento Direto — Operações Cripto",
+                taxa_moeda="BTC",
+            )
     else:
         row_c = cripto.iloc[0]
         k1, k2, k3, k4 = st.columns(4)
@@ -397,17 +453,12 @@ with tab_btc:
             fig_btc.update_yaxes(tickprefix="R$ ")
             st.plotly_chart(style_plotly(fig_btc, height=340), width="stretch")
 
-        render_section_header("Histórico de Operações Cripto", icon="bars")
-        if not ops_c.empty:
-            disp_oc = pd.DataFrame(
-                {
-                    "Data": ops_c["data"].dt.strftime("%Y-%m-%d"),
-                    "Tipo": ops_c["tipo"],
-                    "Exchange": ops_c["corretora"],
-                    "Qtd (BTC)": ops_c["quantidade"].map(lambda x: f"{x:.8f}"),
-                    "Preço Unit.": ops_c["preco_unitario"].map(fmt_brl),
-                    "Taxa (BTC)": ops_c["taxa"].map(lambda x: f"{x:.8f}"),
-                    "Valor (R$)": (ops_c["quantidade"] * ops_c["preco_unitario"]).map(fmt_brl),
-                }
-            )
-            st.dataframe(disp_oc, width="stretch", hide_index=True)
+        render_inline_operacoes_table(
+            repo,
+            classe="CRIPTO",
+            moeda="BRL",
+            default_corretora="BitBank",
+            key="inline_ops_cripto",
+            title="Histórico e Lançamento Direto — Operações Cripto",
+            taxa_moeda="BTC",
+        )
