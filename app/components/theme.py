@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import math
+import os
 from pathlib import Path
 import sys
 from typing import Callable
@@ -18,6 +19,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from app.components.auth import (  # noqa: E402
+    is_demo_mode,
+    render_auth_sidebar,
+    render_demo_banner,
+)
 from carteira.db import DEFAULT_DB_PATH, PortfolioRepository  # noqa: E402
 
 PALETTE = {
@@ -330,6 +336,7 @@ def apply_page_style() -> None:
         """,
         unsafe_allow_html=True,
     )
+    render_demo_banner()
 
 
 def render_page_header(title: str, subtitle: str, icon: str = "overview", badge: str | None = None) -> None:
@@ -411,9 +418,42 @@ def render_sidebar_brand(meta: dict[str, str] | None = None, cdi_data: str | Non
                 """,
                 unsafe_allow_html=True,
             )
+        render_auth_sidebar()
+
+
+def _resolve_demo_db_path() -> Path:
+    env_demo = os.environ.get("CARTEIRA_DEMO_DB_PATH")
+    if env_demo:
+        return Path(env_demo)
+    try:
+        if "CARTEIRA_DEMO_DB_PATH" in st.secrets:
+            sec_demo = str(st.secrets["CARTEIRA_DEMO_DB_PATH"]).strip()
+            if sec_demo:
+                return Path(sec_demo)
+    except Exception:
+        pass
+    return ROOT / "data" / "demo.db"
 
 
 def get_repo() -> PortfolioRepository:
+    if is_demo_mode():
+        demo_path = _resolve_demo_db_path()
+        if not demo_path.exists() or demo_path.stat().st_size == 0:
+            from scripts.gerar_dados_demo import gerar_demo
+
+            gerar_demo(demo_path)
+        return PortfolioRepository(demo_path)
+
+    env_db = os.environ.get("CARTEIRA_DB_PATH")
+    if env_db:
+        return PortfolioRepository(Path(env_db))
+    try:
+        if "CARTEIRA_DB_PATH" in st.secrets:
+            sec_db = str(st.secrets["CARTEIRA_DB_PATH"]).strip()
+            if sec_db:
+                return PortfolioRepository(Path(sec_db))
+    except Exception:
+        pass
     return PortfolioRepository(DEFAULT_DB_PATH)
 
 

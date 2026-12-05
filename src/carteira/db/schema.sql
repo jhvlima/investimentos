@@ -128,3 +128,39 @@ CREATE TABLE IF NOT EXISTS metadados (
     valor TEXT NOT NULL,
     atualizado_em TEXT NOT NULL
 );
+
+-- Controle Financeiro Pessoal (Orçamento Planejado, Gastos Reais e Controle Anual)
+CREATE TABLE IF NOT EXISTS orcamento_metas (
+    ano INTEGER NOT NULL,
+    categoria TEXT NOT NULL,
+    percentual REAL NOT NULL CHECK (percentual >= 0 AND percentual <= 1),
+    PRIMARY KEY (ano, categoria)
+);
+
+CREATE TABLE IF NOT EXISTS orcamento_mensal (
+    ano INTEGER NOT NULL,
+    mes INTEGER NOT NULL CHECK (mes >= 1 AND mes <= 12),
+    renda_planejada REAL NOT NULL DEFAULT 0.0,
+    renda_real REAL NOT NULL DEFAULT 0.0,
+    PRIMARY KEY (ano, mes)
+);
+
+CREATE TABLE IF NOT EXISTS gastos_mensais (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ano INTEGER NOT NULL,
+    mes INTEGER NOT NULL CHECK (mes >= 1 AND mes <= 12),
+    categoria TEXT NOT NULL,
+    valor REAL NOT NULL DEFAULT 0.0 CHECK (valor >= 0),
+    observacao TEXT NOT NULL DEFAULT '',
+    fonte TEXT NOT NULL DEFAULT 'manual',
+    UNIQUE (ano, mes, categoria)
+);
+
+CREATE TABLE IF NOT EXISTS controle_resumo_mensal (
+    ano INTEGER NOT NULL,
+    mes INTEGER NOT NULL CHECK (mes >= 1 AND mes <= 12),
+    total_recebido REAL NOT NULL DEFAULT 0.0,
+    compras TEXT NOT NULL DEFAULT '',
+    total_gasto REAL NOT NULL DEFAULT 0.0,
+    PRIMARY KEY (ano, mes)
+);

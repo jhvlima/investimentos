@@ -11,6 +11,8 @@ dist/
 
 # Dados financeiros pessoais e arquivos locais sensíveis (NUNCA versionar)
 data/
+notebooks/
+*.ipynb
 *.db
 *.db-journal
 *.db-wal
@@ -24,6 +26,7 @@ data/
 # Configurações locais e segredos
 .env
 .env.*
+.streamlit/secrets.toml
 .ai-memory.toml
 *.pem
 *.key

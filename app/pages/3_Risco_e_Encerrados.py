@@ -88,7 +88,7 @@ if risco and not risco["resumo"].empty:
         )
         fig_sc.update_traces(textposition="top center")
         fig_sc.add_hline(y=risco["rf_anual"] * 100.0, line_dash="dot", line_color="#64748B", annotation_text="CDI")
-        st.plotly_chart(style_plotly(fig_sc, height=380, legend_top=False), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_sc, height=380, legend_top=False), width="stretch")
 
     with col_r2:
         render_section_header("Matriz de Correlação dos Retornos Diários", icon="overview")
@@ -102,7 +102,7 @@ if risco and not risco["resumo"].empty:
                 zmax=1,
                 aspect="auto",
             )
-            st.plotly_chart(style_plotly(fig_corr, height=380, legend_top=False), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_corr, height=380, legend_top=False), width="stretch")
 
     render_section_header("Indicadores de Risco e Retorno por Ativo", icon="bars")
     disp_r = pd.DataFrame(
@@ -135,7 +135,7 @@ if risco and not risco["resumo"].empty:
             "Retorno na Janela": lambda v: fmt_pct(v, signed=True),
         },
     )
-    st.dataframe(styled_r, use_container_width=True, hide_index=True)
+    st.dataframe(styled_r, width="stretch", hide_index=True)
 
     col_d1, col_d2 = st.columns(2)
     dd_df = risco["drawdowns"]
@@ -153,7 +153,7 @@ if risco and not risco["resumo"].empty:
             for tk in sel_dd:
                 fig_dd.add_trace(go.Scatter(x=dd_df.index, y=dd_df[tk] * 100.0, name=tk, mode="lines"))
             fig_dd.update_yaxes(ticksuffix="%")
-            st.plotly_chart(style_plotly(fig_dd, height=350), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_dd, height=350), width="stretch")
 
     with col_d2:
         render_section_header("Calendário de Retornos Mensais", icon="bars")
@@ -169,7 +169,7 @@ if risco and not risco["resumo"].empty:
                 labels={"color": "Retorno (%)"},
             )
             fig_cal.update_yaxes(type="category")
-            st.plotly_chart(style_plotly(fig_cal, height=350, legend_top=False), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_cal, height=350, legend_top=False), width="stretch")
 else:
     st.info("Sincronize os preços históricos no Yahoo Finance para habilitar a análise de risco.")
 
@@ -206,7 +206,7 @@ else:
     )
     fig_enc.update_layout(title=f"Composição do Resultado Total — {tk_enc} ({info['nome']})")
     fig_enc.update_yaxes(tickprefix="R$ ")
-    st.plotly_chart(style_plotly(fig_enc, height=330, legend_top=False), use_container_width=True)
+    st.plotly_chart(style_plotly(fig_enc, height=330, legend_top=False), width="stretch")
 
     t_c, t_v = st.columns(2)
     with t_c:
@@ -223,7 +223,7 @@ else:
                         "Total": (c_df["quantidade"] * c_df["preco_unitario"]).map(fmt_brl),
                     }
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
     with t_v:
@@ -240,6 +240,6 @@ else:
                         "Total": (v_df["quantidade"] * v_df["preco_unitario"]).map(fmt_brl),
                     }
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )

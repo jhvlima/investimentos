@@ -12,7 +12,7 @@ from carteira.engine import (
     calcular_barsi,
     consolidar_carteira,
 )
-from carteira.ingest import importar_extrato_b3, migrar_planilha_drive
+from carteira.ingest import importar_extrato_b3, migrar_controle_financeiro, migrar_planilha_drive
 from carteira.market import sync_indices_bcb, sync_precos_yahoo
 
 
@@ -32,6 +32,17 @@ def cmd_migrate(args: argparse.Namespace) -> None:
     print(f"  Proventos:            {res.proventos}")
     print(f"  Renda Fixa títulos:   {res.renda_fixa_titulos} (resgates: {res.renda_fixa_resgates})")
     print(f"  Aportes/Remessas:     {res.aportes_caixa}")
+
+
+def cmd_migrate_controle(args: argparse.Namespace) -> None:
+    repo = PortfolioRepository(args.db)
+    res = migrar_controle_financeiro(args.arquivo, repo)
+    print(f"Migração de Controle Financeiro concluída ({res.arquivo_origem}):")
+    print(f"  Metas de orçamento:   {res.metas}")
+    print(f"  Meses planejados:     {res.meses_orcamento}")
+    print(f"  Gastos por categoria: {res.gastos_registros}")
+    print(f"  Resumos de controle:  {res.resumos_controle}")
+    print(f"  Valor em conta:       {_fmt_brl(res.valor_em_conta_corrente)}")
 
 
 def cmd_sync(args: argparse.Namespace) -> None:
@@ -119,6 +130,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_mig = sub.add_parser("migrate", help="Migra planilha Carteira de Investimentos (.xlsx) para SQLite.")
     p_mig.add_argument("arquivo", type=Path)
     p_mig.set_defaults(func=cmd_migrate)
+
+    p_mig_cf = sub.add_parser("migrate-controle", help="Migra planilha Controle_Financeiro (.xlsx) para SQLite.")
+    p_mig_cf.add_argument("arquivo", type=Path)
+    p_mig_cf.set_defaults(func=cmd_migrate_controle)
 
     p_sync = sub.add_parser("sync", help="Atualiza cotações (Yahoo) e CDI/SELIC/IPCA (BCB).")
     p_sync.add_argument("--full", action="store_true", help="Rebaixa histórico completo.")

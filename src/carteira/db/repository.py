@@ -512,6 +512,152 @@ class PortfolioRepository:
         with get_connection(self.db_path) as conn:
             set_metadata(conn, chave, f"{float(valor):.2f}")
 
+    # ---- Controle Financeiro Pessoal ----
+
+    def get_orcamento_metas(self, ano: int | None = None) -> pd.DataFrame:
+        if ano is not None:
+            return self._query_df(
+                "SELECT * FROM orcamento_metas WHERE ano = ? ORDER BY percentual DESC, categoria",
+                (int(ano),),
+            )
+        return self._query_df("SELECT * FROM orcamento_metas ORDER BY ano DESC, percentual DESC, categoria")
+
+    def get_orcamento_mensal(self, ano: int | None = None) -> pd.DataFrame:
+        if ano is not None:
+            return self._query_df(
+                "SELECT * FROM orcamento_mensal WHERE ano = ? ORDER BY mes ASC",
+                (int(ano),),
+            )
+        return self._query_df("SELECT * FROM orcamento_mensal ORDER BY ano DESC, mes ASC")
+
+    def get_gastos_mensais(self, ano: int | None = None) -> pd.DataFrame:
+        if ano is not None:
+            return self._query_df(
+                "SELECT * FROM gastos_mensais WHERE ano = ? ORDER BY mes ASC, categoria ASC",
+                (int(ano),),
+            )
+        return self._query_df("SELECT * FROM gastos_mensais ORDER BY ano DESC, mes ASC, categoria ASC")
+
+    def get_controle_resumo_mensal(self, ano: int | None = None) -> pd.DataFrame:
+        if ano is not None:
+            return self._query_df(
+                "SELECT * FROM controle_resumo_mensal WHERE ano = ? ORDER BY mes ASC",
+                (int(ano),),
+            )
+        return self._query_df("SELECT * FROM controle_resumo_mensal ORDER BY ano ASC, mes ASC")
+
+    def upsert_orcamento_meta(
+        self,
+        ano: int,
+        categoria: str,
+        percentual: float,
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
+        def _run(c: sqlite3.Connection) -> None:
+            c.execute(
+                """
+                INSERT INTO orcamento_metas (ano, categoria, percentual)
+                VALUES (?, ?, ?)
+                ON CONFLICT(ano, categoria) DO UPDATE SET percentual = excluded.percentual
+                """,
+                (int(ano), categoria.strip(), float(percentual)),
+            )
+
+        if conn is not None:
+            _run(conn)
+            return
+        with get_connection(self.db_path) as c:
+            _run(c)
+
+    def upsert_orcamento_mensal(
+        self,
+        ano: int,
+        mes: int,
+        renda_planejada: float | None = None,
+        renda_real: float | None = None,
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
+        def _run(c: sqlite3.Connection) -> None:
+            row = c.execute(
+                "SELECT renda_planejada, renda_real FROM orcamento_mensal WHERE ano = ? AND mes = ?",
+                (int(ano), int(mes)),
+            ).fetchone()
+            rp = float(renda_planejada) if renda_planejada is not None else (float(row["renda_planejada"]) if row else 0.0)
+            rr = float(renda_real) if renda_real is not None else (float(row["renda_real"]) if row else 0.0)
+            c.execute(
+                """
+                INSERT INTO orcamento_mensal (ano, mes, renda_planejada, renda_real)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(ano, mes) DO UPDATE SET
+                    renda_planejada = excluded.renda_planejada,
+                    renda_real = excluded.renda_real
+                """,
+                (int(ano), int(mes), rp, rr),
+            )
+
+        if conn is not None:
+            _run(conn)
+            return
+        with get_connection(self.db_path) as c:
+            _run(c)
+
+    def upsert_gasto_mensal(
+        self,
+        ano: int,
+        mes: int,
+        categoria: str,
+        valor: float,
+        observacao: str = "",
+        fonte: str = "manual",
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
+        def _run(c: sqlite3.Connection) -> None:
+            c.execute(
+                """
+                INSERT INTO gastos_mensais (ano, mes, categoria, valor, observacao, fonte)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(ano, mes, categoria) DO UPDATE SET
+                    valor = excluded.valor,
+                    observacao = CASE WHEN excluded.observacao <> '' THEN excluded.observacao ELSE gastos_mensais.observacao END,
+                    fonte = excluded.fonte
+                """,
+                (int(ano), int(mes), categoria.strip(), float(valor), observacao.strip(), fonte),
+            )
+
+        if conn is not None:
+            _run(conn)
+            return
+        with get_connection(self.db_path) as c:
+            _run(c)
+
+    def upsert_controle_resumo_mensal(
+        self,
+        ano: int,
+        mes: int,
+        total_recebido: float,
+        compras: str,
+        total_gasto: float,
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
+        def _run(c: sqlite3.Connection) -> None:
+            c.execute(
+                """
+                INSERT INTO controle_resumo_mensal (ano, mes, total_recebido, compras, total_gasto)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(ano, mes) DO UPDATE SET
+                    total_recebido = excluded.total_recebido,
+                    compras = excluded.compras,
+                    total_gasto = excluded.total_gasto
+                """,
+                (int(ano), int(mes), float(total_recebido), compras.strip(), float(total_gasto)),
+            )
+
+        if conn is not None:
+            _run(conn)
+            return
+        with get_connection(self.db_path) as c:
+            _run(c)
+
     def upsert_precos_mercado(self, df: pd.DataFrame) -> int:
         if df.empty:
             return 0

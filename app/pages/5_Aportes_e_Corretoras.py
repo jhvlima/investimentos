@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.components.auth import is_demo_mode  # noqa: E402
 from app.components.theme import (  # noqa: E402
     PALETTE,
     apply_page_style,
@@ -133,7 +134,7 @@ with col_tab:
                 "VET": lambda x: f"R$ {x:.4f}" if pd.notna(x) else "—",
             },
         )
-        st.dataframe(styled_ap, use_container_width=True, hide_index=True)
+        st.dataframe(styled_ap, width="stretch", hide_index=True)
 
 with col_chart:
     render_section_header("Aportes Acumulados vs. Patrimônio (B3)", icon="risk")
@@ -164,7 +165,7 @@ with col_chart:
                 )
             )
         fig_ap.update_yaxes(tickprefix="R$ ", separatethousands=True)
-        st.plotly_chart(style_plotly(fig_ap, height=340), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_ap, height=340), width="stretch")
 
     if not aportes.empty:
         render_section_header("Total Aportado por Corretora", icon="bars")
@@ -187,78 +188,85 @@ with col_chart:
             tint_cols={"Total (R$)": (13, 148, 136)},
             formatters={"Total (R$)": fmt_brl, "Total (US$)": lambda v: fmt_usd(v) if v and v > 0 else "—"},
         )
-        st.dataframe(styled_rc, use_container_width=True, hide_index=True)
+        st.dataframe(styled_rc, width="stretch", hide_index=True)
 
 st.divider()
 
 # ---- CADASTRO DE NOVO APORTE & ATUALIZAÇÃO DE SALDO EM CONTA ----
-c_form1, c_form2 = st.columns([1.4, 1.0])
+if is_demo_mode():
+    st.info(
+        "Modo Demonstração (somente leitura). Faça login no menu lateral para registrar aportes "
+        "ou alterar o saldo em conta.",
+        icon=":material/lock:",
+    )
+else:
+    c_form1, c_form2 = st.columns([1.4, 1.0])
 
-with c_form1:
-    render_section_header("Registrar Novo Aporte à Corretora", icon="deposits")
-    with st.form("form_novo_aporte", clear_on_submit=True):
-        f1, f2, f3 = st.columns(3)
-        dt_ap = f1.date_input("Data do Aporte", value=date.today())
-        corretora_sel = f2.selectbox("Corretora", ["Rico", "Inter / Avenue", "BitBank", "PicPay", "Outra"])
-        corretora_custom = f3.text_input("Nome (se 'Outra')", value="")
+    with c_form1:
+        render_section_header("Registrar Novo Aporte à Corretora", icon="deposits")
+        with st.form("form_novo_aporte", clear_on_submit=True):
+            f1, f2, f3 = st.columns(3)
+            dt_ap = f1.date_input("Data do Aporte", value=date.today())
+            corretora_sel = f2.selectbox("Corretora", ["Rico", "Inter / Avenue", "BitBank", "PicPay", "Outra"])
+            corretora_custom = f3.text_input("Nome (se 'Outra')", value="")
 
-        g1, g2, g3 = st.columns(3)
-        classe_default_idx = {"Rico": 0, "Inter / Avenue": 1, "BitBank": 2, "PicPay": 3}.get(corretora_sel, 0)
-        classe_ap = g1.selectbox("Classe Destino", ["ACAO_BR", "ACAO_EUA", "CRIPTO", "RENDA_FIXA"], index=classe_default_idx)
-        valor_brl_ap = g2.number_input("Valor Transferido (R$)", min_value=0.01, value=250.0, format="%.2f")
-        taxas_ap = g3.number_input("Taxas / IOF (R$, opcional)", min_value=0.0, value=0.0, format="%.2f")
+            g1, g2, g3 = st.columns(3)
+            classe_default_idx = {"Rico": 0, "Inter / Avenue": 1, "BitBank": 2, "PicPay": 3}.get(corretora_sel, 0)
+            classe_ap = g1.selectbox("Classe Destino", ["ACAO_BR", "ACAO_EUA", "CRIPTO", "RENDA_FIXA"], index=classe_default_idx)
+            valor_brl_ap = g2.number_input("Valor Transferido (R$)", min_value=0.01, value=250.0, format="%.2f")
+            taxas_ap = g3.number_input("Taxas / IOF (R$, opcional)", min_value=0.0, value=0.0, format="%.2f")
 
-        h1, h2 = st.columns(2)
-        valor_usd_ap = h1.number_input("Valor em Dólar (US$, só para remessa EUA)", min_value=0.0, value=0.0, format="%.2f")
-        obs_ap = h2.text_input("Observação (opcional)", value="")
+            h1, h2 = st.columns(2)
+            valor_usd_ap = h1.number_input("Valor em Dólar (US$, só para remessa EUA)", min_value=0.0, value=0.0, format="%.2f")
+            obs_ap = h2.text_input("Observação (opcional)", value="")
 
-        if st.form_submit_button("Salvar Aporte", icon=":material/add_circle:", type="primary"):
-            corr_final = corretora_custom.strip() if corretora_sel == "Outra" else corretora_sel
-            usd_opt = valor_usd_ap if valor_usd_ap > 0 else None
-            vet_opt = ((valor_brl_ap + taxas_ap) / usd_opt) if usd_opt else None
-            ok = repo.insert_aporte_caixa(
-                data=dt_ap.isoformat(),
-                classe=classe_ap,
-                corretora=corr_final or "Rico",
-                valor_brl=valor_brl_ap + (taxas_ap if usd_opt else 0.0),
-                valor_usd=usd_opt,
-                cambio_vet=vet_opt,
-                taxas_brl=taxas_ap,
-                observacao=obs_ap,
-            )
-            if ok:
-                st.cache_data.clear()
-                st.success(f"Aporte de {fmt_brl(valor_brl_ap)} na corretora {corr_final} registrado!")
-                st.rerun()
-            else:
-                st.warning("Um aporte idêntico já está registrado.")
-
-with c_form2:
-    render_section_header("Atualizar Saldo em Conta (Rico)", icon="dividends")
-    with st.form("form_saldo_conta"):
-        novo_saldo = st.number_input(
-            "Saldo disponível em conta na Rico (R$)",
-            min_value=0.0,
-            value=saldo_rico,
-            format="%.2f",
-            help="Usado para calcular 'Carteira Total na Rico' e 'Lucro sobre Aportes'.",
-        )
-        if st.form_submit_button("Atualizar Saldo em Conta", icon=":material/save:", type="primary"):
-            repo.set_saldo_conta("saldo_conta_b3", novo_saldo)
-            st.cache_data.clear()
-            st.success(f"Saldo em conta atualizado para {fmt_brl(novo_saldo)}.")
-            st.rerun()
-
-    if not aportes.empty:
-        with st.expander("Remover aporte lançado por engano", icon=":material/delete:"):
-            opcoes_del = [
-                f"#{r.id} | {r.data.strftime('%d/%m/%Y')} | {r.corretora} | {fmt_brl(r.valor_brl)}"
-                for r in aportes.itertuples(index=False)
-            ]
-            sel_del = st.selectbox("Selecione o aporte", options=opcoes_del)
-            id_del = int(aportes.iloc[opcoes_del.index(sel_del)]["id"])
-            if st.button("Remover aporte selecionado", icon=":material/delete:"):
-                if repo.delete_aporte_caixa(id_del):
+            if st.form_submit_button("Salvar Aporte", icon=":material/add_circle:", type="primary"):
+                corr_final = corretora_custom.strip() if corretora_sel == "Outra" else corretora_sel
+                usd_opt = valor_usd_ap if valor_usd_ap > 0 else None
+                vet_opt = ((valor_brl_ap + taxas_ap) / usd_opt) if usd_opt else None
+                ok = repo.insert_aporte_caixa(
+                    data=dt_ap.isoformat(),
+                    classe=classe_ap,
+                    corretora=corr_final or "Rico",
+                    valor_brl=valor_brl_ap + (taxas_ap if usd_opt else 0.0),
+                    valor_usd=usd_opt,
+                    cambio_vet=vet_opt,
+                    taxas_brl=taxas_ap,
+                    observacao=obs_ap,
+                )
+                if ok:
                     st.cache_data.clear()
-                    st.success(f"Aporte #{id_del} removido.")
+                    st.success(f"Aporte de {fmt_brl(valor_brl_ap)} na corretora {corr_final} registrado!")
                     st.rerun()
+                else:
+                    st.warning("Um aporte idêntico já está registrado.")
+
+    with c_form2:
+        render_section_header("Atualizar Saldo em Conta (Rico)", icon="dividends")
+        with st.form("form_saldo_conta"):
+            novo_saldo = st.number_input(
+                "Saldo disponível em conta na Rico (R$)",
+                min_value=0.0,
+                value=saldo_rico,
+                format="%.2f",
+                help="Usado para calcular 'Carteira Total na Rico' e 'Lucro sobre Aportes'.",
+            )
+            if st.form_submit_button("Atualizar Saldo em Conta", icon=":material/save:", type="primary"):
+                repo.set_saldo_conta("saldo_conta_b3", novo_saldo)
+                st.cache_data.clear()
+                st.success(f"Saldo em conta atualizado para {fmt_brl(novo_saldo)}.")
+                st.rerun()
+
+        if not aportes.empty:
+            with st.expander("Remover aporte lançado por engano", icon=":material/delete:"):
+                opcoes_del = [
+                    f"#{r.id} | {r.data.strftime('%d/%m/%Y')} | {r.corretora} | {fmt_brl(r.valor_brl)}"
+                    for r in aportes.itertuples(index=False)
+                ]
+                sel_del = st.selectbox("Selecione o aporte", options=opcoes_del)
+                id_del = int(aportes.iloc[opcoes_del.index(sel_del)]["id"])
+                if st.button("Remover aporte selecionado", icon=":material/delete:"):
+                    if repo.delete_aporte_caixa(id_del):
+                        st.cache_data.clear()
+                        st.success(f"Aporte #{id_del} removido.")
+                        st.rerun()

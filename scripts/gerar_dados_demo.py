@@ -105,6 +105,26 @@ def gerar_demo(db_path: Path) -> None:
             )
         )
     repo.upsert_precos_mercado(pd.concat(frames, ignore_index=True))
+    # Controle Financeiro fictício
+    repo.set_saldo_conta("valor_em_conta_corrente", 1850.0)
+    for cat, pct in [
+        ("Investimentos", 0.25),
+        ("Uso Livre", 0.20),
+        ("Reserva de Emergência", 0.15),
+        ("Doações", 0.05),
+        ("Educação / Cursos", 0.10),
+        ("Grandes Objetivos", 0.15),
+        ("Transporte", 0.10),
+    ]:
+        repo.upsert_orcamento_meta(2026, cat, pct)
+    for mes in range(1, 7):
+        repo.upsert_orcamento_mensal(2026, mes, renda_planejada=3000.0, renda_real=3000.0)
+        repo.upsert_gasto_mensal(2026, mes, "Ações", 650.0, fonte="demo")
+        repo.upsert_gasto_mensal(2026, mes, "Uso Livre", 520.0, fonte="demo")
+        repo.upsert_gasto_mensal(2026, mes, "Reserva de Emergência", 450.0, fonte="demo")
+        repo.upsert_gasto_mensal(2026, mes, "Transporte", 280.0, fonte="demo")
+        repo.upsert_controle_resumo_mensal(2026, mes, 3000.0, "rotina" if mes % 2 else "curso online", 1900.0)
+
     print(f"Banco de demonstração criado com sucesso em: {db_path}")
 
 

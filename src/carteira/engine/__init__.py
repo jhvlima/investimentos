@@ -3,6 +3,7 @@
 from .barsi import calcular_barsi
 from .cripto import calcular_custodia_cripto
 from .custodia import calcular_custodia_b3
+from .financeiro import analisar_controle_financeiro
 from .internacional import calcular_custodia_internacional
 from .performance import calcular_xirr, consolidar_carteira, construir_serie_patrimonial
 from .proventos import analisar_proventos
@@ -11,6 +12,7 @@ from .risco import analisar_posicoes_encerradas, calcular_metricas_risco, calend
 
 __all__ = [
     "calcular_custodia_b3",
+    "analisar_controle_financeiro",
     "calcular_custodia_internacional",
     "calcular_renda_fixa",
     "aliquota_ir_renda_fixa",

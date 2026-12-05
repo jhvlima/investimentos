@@ -81,7 +81,7 @@ with col_p1:
                 )
         fig_an.update_layout(barmode="stack")
         fig_an.update_yaxes(tickprefix="R$ ")
-        st.plotly_chart(style_plotly(fig_an, height=350), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_an, height=350), width="stretch")
 
 with col_p2:
     render_section_header("Evolução Acumulada de Proventos", icon="risk")
@@ -100,7 +100,7 @@ with col_p2:
             )
         )
         fig_ac.update_yaxes(tickprefix="R$ ")
-        st.plotly_chart(style_plotly(fig_ac, height=350), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_ac, height=350), width="stretch")
 
 # Gráfico mensal interativo
 mensal = prov["mensal"]
@@ -111,7 +111,7 @@ if not mensal.empty:
     m_grp = mensal.groupby(["ano_mes", col_cor], as_index=False)["valor_total"].sum()
     fig_m = px.bar(m_grp, x="ano_mes", y="valor_total", color=col_cor, labels={"ano_mes": "Mês", "valor_total": "R$"})
     fig_m.update_yaxes(tickprefix="R$ ")
-    st.plotly_chart(style_plotly(fig_m, height=330), use_container_width=True)
+    st.plotly_chart(style_plotly(fig_m, height=330), width="stretch")
 
 # Tabela por ativo + YoC com gradiente sutil
 por_ativo = prov["por_ativo"]
@@ -151,7 +151,7 @@ if not por_ativo.empty:
             "YoC Total": fmt_pct,
         },
     )
-    st.dataframe(styled_pa, use_container_width=True, hide_index=True)
+    st.dataframe(styled_pa, width="stretch", hide_index=True)
 
 st.divider()
 
@@ -199,7 +199,7 @@ if not barsi.empty:
             title=f"Margem de Segurança (%) — Preço-Teto para {yield_pct:.1f}% a.a. (DPA {anos_dpa} anos)",
             xaxis_title="Margem de Segurança (%)",
         )
-        st.plotly_chart(style_plotly(fig_barsi, height=max(310, 42 * len(b_ord)), legend_top=False), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_barsi, height=max(310, 42 * len(b_ord)), legend_top=False), width="stretch")
 
         col_dpa_m = f"DPA Mercado ({anos_dpa}a)"
         col_dpa_p = f"DPA Pessoal ({anos_dpa}a)"
@@ -234,6 +234,6 @@ if not barsi.empty:
                 "DY 12m Mercado": fmt_pct,
             },
         )
-        st.dataframe(styled_b, use_container_width=True, hide_index=True)
+        st.dataframe(styled_b, width="stretch", hide_index=True)
     else:
         st.info("Nenhum ativo corresponde aos filtros selecionados.")

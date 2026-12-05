@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.components.auth import is_demo_mode  # noqa: E402
 from app.components.theme import (  # noqa: E402
     CLASS_COLORS,
     PALETTE,
@@ -27,6 +28,7 @@ from app.components.theme import (  # noqa: E402
     style_financial_table,
     style_plotly,
 )
+from carteira.db import PortfolioRepository  # noqa: E402
 from carteira.engine import (  # noqa: E402
     analisar_proventos,
     consolidar_carteira,
@@ -42,8 +44,8 @@ apply_page_style()
 
 
 @st.cache_data(ttl=120)
-def load_overview_data():
-    repo = get_repo()
+def load_overview_data(db_path: str):
+    repo = PortfolioRepository(Path(db_path))
     cons = consolidar_carteira(repo)
     serie, bench = construir_serie_patrimonial(repo)
     prov = analisar_proventos(repo)
@@ -51,7 +53,8 @@ def load_overview_data():
     return cons, serie, bench, prov, meta
 
 
-cons, serie, bench, prov, meta = load_overview_data()
+active_repo = get_repo()
+cons, serie, bench, prov, meta = load_overview_data(str(active_repo.db_path))
 tot = cons["totais"]
 classes = cons["classes"]
 
@@ -61,7 +64,7 @@ render_sidebar_brand(
     usdbrl=cons["eua_resumo"].get("usdbrl_atual"),
 )
 with st.sidebar:
-    if st.button("Recarregar dados", icon=":material/refresh:", use_container_width=True):
+    if st.button("Recarregar dados", icon=":material/refresh:", width="stretch"):
         st.cache_data.clear()
         st.rerun()
 
@@ -69,8 +72,27 @@ render_page_header(
     title="Visão Geral Consolidada",
     subtitle="Patrimônio multi-classe (Ações B3, Renda Fixa pós-IR, Ações EUA em BRL e Cripto) com alocação normalizada em 100%.",
     icon="overview",
-    badge="4 classes consolidadas",
+    badge="Modo Demo · Fictício" if is_demo_mode() else "4 classes consolidadas",
 )
+
+if (
+    not is_demo_mode()
+    and cons["b3"].empty
+    and cons["eua"].empty
+    and cons["rf"].empty
+    and cons["cripto"].empty
+):
+    st.info(
+        "Banco local inicializado e vazio. Importe sua planilha/extrato em **Lançamentos e Importação** "
+        "ou carregue uma carteira fictícia para explorar todas as visualizações agora.",
+        icon=":material/info:",
+    )
+    if st.button("Carregar dados de demonstração", icon=":material/play_arrow:", type="primary"):
+        from scripts.gerar_dados_demo import gerar_demo
+
+        gerar_demo(active_repo.db_path)
+        st.cache_data.clear()
+        st.rerun()
 
 # KPIs principais
 c1, c2, c3, c4, c5 = st.columns(5)
@@ -135,7 +157,7 @@ with col_ev:
                 )
             )
         fig_ev.update_yaxes(tickprefix="R$ ", separatethousands=True)
-        st.plotly_chart(style_plotly(fig_ev, height=370), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_ev, height=370), width="stretch")
     else:
         st.info("Sem histórico de preços suficiente para montar a série patrimonial.")
 
@@ -167,7 +189,7 @@ with col_bench:
                 )
             )
         fig_b.add_hline(y=100, line_dash="dot", line_color="#94A3B8")
-        st.plotly_chart(style_plotly(fig_b, height=370), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_b, height=370), width="stretch")
     else:
         st.info("Execute a sincronização de mercado para gerar os benchmarks.")
 
@@ -176,19 +198,23 @@ col_a1, col_a2 = st.columns(2)
 
 with col_a1:
     render_section_header("Alocação por Classe", icon="target")
-    fig_cls = px.pie(
-        classes[classes["valor_atual"] > 0],
-        names="classe",
-        values="valor_atual",
-        hole=0.58,
-        color="classe",
-        color_discrete_map=CLASS_COLORS,
-    )
-    fig_cls.update_traces(
-        textinfo="label+percent",
-        hovertemplate="%{label}<br>R$ %{value:,.2f} (%{percent})<extra></extra>",
-    )
-    st.plotly_chart(style_plotly(fig_cls, height=340, legend_top=False), use_container_width=True)
+    cls_abertas = classes[classes["valor_atual"] > 0]
+    if not cls_abertas.empty:
+        fig_cls = px.pie(
+            cls_abertas,
+            names="classe",
+            values="valor_atual",
+            hole=0.58,
+            color="classe",
+            color_discrete_map=CLASS_COLORS,
+        )
+        fig_cls.update_traces(
+            textinfo="label+percent",
+            hovertemplate="%{label}<br>R$ %{value:,.2f} (%{percent})<extra></extra>",
+        )
+        st.plotly_chart(style_plotly(fig_cls, height=340, legend_top=False), width="stretch")
+    else:
+        st.info("Sem posições abertas.")
 
 with col_a2:
     render_section_header("Alocação por Setor", icon="overview")
@@ -219,7 +245,7 @@ with col_a2:
             textinfo="label+percent",
             hovertemplate="%{label}<br>R$ %{value:,.2f} (%{percent})<extra></extra>",
         )
-        st.plotly_chart(style_plotly(fig_set, height=340, legend_top=False), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_set, height=340, legend_top=False), width="stretch")
 
 # Tabela consolidada com gradiente sutil nos extremos
 render_section_header("Resumo Consolidado por Classe", icon="custody")
@@ -256,7 +282,7 @@ styled_tbl = style_financial_table(
         "Rent. Aberta": lambda v: fmt_pct(v, signed=True),
     },
 )
-st.dataframe(styled_tbl, use_container_width=True, hide_index=True)
+st.dataframe(styled_tbl, width="stretch", hide_index=True)
 
 with st.expander("Metodologia de cálculo e conciliação contábil", icon=":material/verified:"):
     st.markdown(

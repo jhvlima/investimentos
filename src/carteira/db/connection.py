@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import sqlite3
 from typing import Iterator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "carteira.db"
+DEFAULT_DB_PATH = Path(os.environ.get("CARTEIRA_DB_PATH", str(PROJECT_ROOT / "data" / "carteira.db")))
 SCHEMA_PATH = Path(__file__).resolve().with_name("schema.sql")
 
 

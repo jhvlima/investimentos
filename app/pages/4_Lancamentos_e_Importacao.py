@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.components.auth import is_demo_mode  # noqa: E402
 from app.components.theme import (  # noqa: E402
     apply_page_style,
     fmt_brl,
@@ -43,8 +44,16 @@ render_page_header(
     title="Lançamentos, Importação B3 & Sincronização",
     subtitle="Cadastre novas operações, importe extratos oficiais da B3 sem duplicatas e atualize cotações e CDI.",
     icon="settings",
-    badge="SQLite local",
+    badge="Somente leitura (Demo)" if is_demo_mode() else "SQLite local",
 )
+
+if is_demo_mode():
+    st.info(
+        "Modo Demonstração (somente leitura). Faça login no menu lateral para registrar operações, "
+        "importar extratos da B3 ou sincronizar cotações.",
+        icon=":material/lock:",
+    )
+    st.stop()
 
 tab_op, tab_rf, tab_b3, tab_sync = st.tabs(
     [
@@ -218,7 +227,7 @@ with tab_b3:
         m4.metric("Outros eventos ignorados", prev.eventos_ignorados)
 
         if not prev.detalhes_novos.empty:
-            st.dataframe(prev.detalhes_novos, use_container_width=True, hide_index=True)
+            st.dataframe(prev.detalhes_novos, width="stretch", hide_index=True)
             if st.button("Confirmar Importação de Novos Proventos", icon=":material/check_circle:", type="primary"):
                 uploaded.seek(0)
                 res_imp = importar_extrato_b3(uploaded, repo, nome_arquivo=uploaded.name)
@@ -233,7 +242,7 @@ with tab_sync:
     col_s1, col_s2 = st.columns(2)
     with col_s1:
         full_sync = st.checkbox("Forçar re-download completo do histórico", value=False)
-        if st.button("Sincronizar Cotações + CDI/SELIC/IPCA", icon=":material/sync:", type="primary", use_container_width=True):
+        if st.button("Sincronizar Cotações + CDI/SELIC/IPCA", icon=":material/sync:", type="primary", width="stretch"):
             with st.spinner("Baixando cotações do Yahoo Finance e séries oficiais do Banco Central..."):
                 r_yf = sync_precos_yahoo(repo, full_refresh=full_sync)
                 r_bcb = sync_indices_bcb(repo, full_refresh=full_sync)

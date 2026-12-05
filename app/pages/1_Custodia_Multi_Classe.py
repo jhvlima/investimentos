@@ -132,7 +132,7 @@ with tab_b3:
                 "Rent. Real": lambda v: fmt_pct(v, signed=True),
             },
         )
-        st.dataframe(styled_b3, use_container_width=True, hide_index=True)
+        st.dataframe(styled_b3, width="stretch", hide_index=True)
 
         c_g1, c_g2 = st.columns([2, 1])
         with c_g1:
@@ -143,7 +143,7 @@ with tab_b3:
             fig_lt.add_trace(go.Bar(name="Proventos", x=vis["ticker"], y=vis["proventos_recebidos"], marker_color=PALETTE["positive"]))
             fig_lt.update_layout(barmode="relative")
             fig_lt.update_yaxes(tickprefix="R$ ")
-            st.plotly_chart(style_plotly(fig_lt, height=340), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_lt, height=340), width="stretch")
 
         with c_g2:
             render_section_header("Aportes — Corretora (Rico)", icon="deposits")
@@ -162,7 +162,7 @@ with tab_b3:
                     tint_cols={"Valor": (46, 160, 107)},
                     formatters={"Valor": fmt_brl},
                 )
-                st.dataframe(styled_ap, use_container_width=True, hide_index=True, height=300)
+                st.dataframe(styled_ap, width="stretch", hide_index=True, height=300)
                 st.caption("Gerencie aportes e saldo em conta na página **Aportes e Corretoras**.")
             else:
                 st.info("Nenhum aporte registrado.")
@@ -219,7 +219,7 @@ with tab_eua:
                 "Rent. BRL": lambda v: fmt_pct(v, signed=True),
             },
         )
-        st.dataframe(styled_eua, use_container_width=True, hide_index=True)
+        st.dataframe(styled_eua, width="stretch", hide_index=True)
 
         c1, c2 = st.columns(2)
         with c1:
@@ -229,7 +229,7 @@ with tab_eua:
             fig_decomp.add_trace(go.Bar(name="Efeito Câmbio (USDBRL)", x=eua["ticker"], y=eua["efeito_cambio_brl"], marker_color=PALETTE["purple"]))
             fig_decomp.update_layout(barmode="relative")
             fig_decomp.update_yaxes(tickprefix="R$ ")
-            st.plotly_chart(style_plotly(fig_decomp, height=330), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_decomp, height=330), width="stretch")
 
         with c2:
             render_section_header(f"Custo vs. Valor Atual ({moeda_view})", icon="custody")
@@ -243,7 +243,7 @@ with tab_eua:
                 fig_eua.add_trace(go.Bar(name="Atual (US$)", x=eua["ticker"], y=eua["valor_atual_usd"], marker_color=PALETTE["purple"]))
                 fig_eua.update_yaxes(tickprefix="US$ ")
             fig_eua.update_layout(barmode="group")
-            st.plotly_chart(style_plotly(fig_eua, height=330), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_eua, height=330), width="stretch")
 
 # ---- ABA 3: RENDA FIXA ----
 with tab_rf:
@@ -289,7 +289,7 @@ with tab_rf:
                 "Rent. Líq.": lambda v: fmt_pct(v, signed=True),
             },
         )
-        st.dataframe(styled_rf, use_container_width=True, hide_index=True)
+        st.dataframe(styled_rf, width="stretch", hide_index=True)
 
         if not ativos_rf.empty:
             render_section_header("Aplicado vs. Bruto vs. Líquido Pós-IR", icon="bars")
@@ -300,7 +300,7 @@ with tab_rf:
             fig_rf.add_trace(go.Bar(name="Líquido (pós-IR)", x=labels, y=ativos_rf["valor_liquido_atual"], marker_color=PALETTE["positive"]))
             fig_rf.update_layout(barmode="group")
             fig_rf.update_yaxes(tickprefix="R$ ")
-            st.plotly_chart(style_plotly(fig_rf, height=330), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_rf, height=330), width="stretch")
 
         resg_rf = rf[rf["status"] == "RESGATADO"]
         if not resg_rf.empty:
@@ -327,7 +327,7 @@ with tab_rf:
                         "Rent. Líq.": lambda v: fmt_pct(v, signed=True),
                     },
                 )
-                st.dataframe(styled_resg, use_container_width=True, hide_index=True)
+                st.dataframe(styled_resg, width="stretch", hide_index=True)
 
 # ---- ABA 4: CRIPTO ----
 with tab_btc:
@@ -373,7 +373,7 @@ with tab_btc:
                 "Rent. Real": lambda v: fmt_pct(v, signed=True),
             },
         )
-        st.dataframe(styled_c, use_container_width=True, hide_index=True)
+        st.dataframe(styled_c, width="stretch", hide_index=True)
 
         px_btc = repo.get_precos_mercado(["BTC-BRL"])
         ops_c = repo.get_operacoes("CRIPTO")
@@ -395,7 +395,7 @@ with tab_btc:
                 )
             )
             fig_btc.update_yaxes(tickprefix="R$ ")
-            st.plotly_chart(style_plotly(fig_btc, height=340), use_container_width=True)
+            st.plotly_chart(style_plotly(fig_btc, height=340), width="stretch")
 
         render_section_header("Histórico de Operações Cripto", icon="bars")
         if not ops_c.empty:
@@ -410,4 +410,4 @@ with tab_btc:
                     "Valor (R$)": (ops_c["quantidade"] * ops_c["preco_unitario"]).map(fmt_brl),
                 }
             )
-            st.dataframe(disp_oc, use_container_width=True, hide_index=True)
+            st.dataframe(disp_oc, width="stretch", hide_index=True)
