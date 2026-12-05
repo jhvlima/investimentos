@@ -12,11 +12,23 @@ from typing import Iterator
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DB_PATH = Path(os.environ.get("CARTEIRA_DB_PATH", str(PROJECT_ROOT / "data" / "carteira.db")))
 SCHEMA_PATH = Path(__file__).resolve().with_name("schema.sql")
+_INITIALIZED_DBS: set[Path] = set()
+
+
+def reset_init_cache(db_path: Path | str | None = None) -> None:
+    """Limpa o cache em memória de bancos já inicializados."""
+    if db_path is None:
+        _INITIALIZED_DBS.clear()
+    else:
+        _INITIALIZED_DBS.discard(Path(db_path).resolve())
 
 
 def init_db(db_path: Path | str = DEFAULT_DB_PATH) -> Path:
     """Garante que o diretório e todas as tabelas SQLite existam."""
     path = Path(db_path)
+    resolved = path.resolve()
+    if resolved in _INITIALIZED_DBS and path.exists():
+        return path
     path.parent.mkdir(parents=True, exist_ok=True)
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     with sqlite3.connect(path) as conn:
@@ -31,6 +43,7 @@ def init_db(db_path: Path | str = DEFAULT_DB_PATH) -> Path:
             )
             conn.execute("UPDATE aportes_caixa SET corretora = 'BitBank' WHERE classe = 'CRIPTO' AND corretora = ''")
         conn.commit()
+    _INITIALIZED_DBS.add(resolved)
     return path
 
 

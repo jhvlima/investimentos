@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from carteira.db import DEFAULT_DB_PATH, PortfolioRepository
+from carteira.db import DEFAULT_DB_PATH, PortfolioRepository, pull_from_turso, push_to_turso
 from carteira.engine import (
     analisar_posicoes_encerradas,
     analisar_proventos,
@@ -67,6 +67,27 @@ def cmd_import_b3(args: argparse.Namespace) -> None:
     print(f"  Proventos novos:    {res.proventos_novos}")
     print(f"  Duplicados:         {res.proventos_duplicados}")
     print(f"  Outros/ignorados:   {res.eventos_ignorados}")
+
+
+def cmd_turso_push(args: argparse.Namespace) -> None:
+    counts = push_to_turso(args.db)
+    total = sum(counts.values())
+    print(f"Push concluído para o Turso ({total} registros enviados):")
+    for table, qty in counts.items():
+        if qty:
+            print(f"  {table:24s} {qty}")
+
+
+def cmd_turso_pull(args: argparse.Namespace) -> None:
+    counts = pull_from_turso(args.db)
+    total = sum(counts.values())
+    if total == 0:
+        print("Banco remoto Turso está vazio; banco local preservado sem alterações.")
+        return
+    print(f"Pull concluído do Turso para {args.db} ({total} registros sincronizados):")
+    for table, qty in counts.items():
+        if qty:
+            print(f"  {table:24s} {qty}")
 
 
 def cmd_resumo(args: argparse.Namespace) -> None:
@@ -145,6 +166,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_res = sub.add_parser("resumo", help="Exibe resumo consolidado da carteira no terminal.")
     p_res.set_defaults(func=cmd_resumo)
+
+    p_tp = sub.add_parser("turso-push", help="Envia todas as tabelas locais de dados do usuário para o Turso.")
+    p_tp.set_defaults(func=cmd_turso_push)
+
+    p_tl = sub.add_parser("turso-pull", help="Baixa os dados do Turso para o banco SQLite local.")
+    p_tl.set_defaults(func=cmd_turso_pull)
 
     return parser
 
