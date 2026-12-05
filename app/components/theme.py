@@ -132,10 +132,26 @@ def apply_page_style() -> None:
         html, body, [class*="css"] {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
-        .block-container {
-            padding-top: 1.6rem;
+        header[data-testid="stHeader"] {
+            background: rgba(248, 250, 252, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+        }
+        .block-container, [data-testid="stMainBlockContainer"] {
+            padding-top: 4.35rem !important;
             padding-bottom: 3rem;
             max-width: 1440px;
+        }
+        @media (max-width: 768px) {
+            .block-container, [data-testid="stMainBlockContainer"] {
+                padding-top: 4.0rem !important;
+            }
+            .page-hero {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
         }
 
         /* Sidebar refinada */
