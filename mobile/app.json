@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Portfolio Studio",
+    "slug": "portfolio-studio",
+    "scheme": "portfoliostudio",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8FAFC"
+    },
+    "ios": {
+      "bundleIdentifier": "com.jhvlima.portfoliostudio",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.jhvlima.portfoliostudio",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F766E"
+      },
+      "permissions": [
+        "INTERNET"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "appUrl": "https://meus-investimentos.streamlit.app",
+      "eas": {
+        "projectId": "544789ff-fb23-4cc6-bd42-5f5adb104d74"
+      }
+    }
+  }
+}
