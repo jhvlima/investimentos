@@ -70,3 +70,13 @@ def test_controle_financeiro_planejado_vs_realizado_e_patrimonio_ao_vivo(tmp_pat
     assert aud["total_recebido"] == pytest.approx(3000.0)
     assert aud["saidas_conhecidas"] == pytest.approx(1700.0)
     assert aud["saidas_desconhecidas"] == pytest.approx(1300.0)
+    assert "saldo_conta_corretora" in cf["patrimonio"]
+
+    # Matriz mensal planejada: Jan/2026 usa renda_base 1000 * (30% Investimentos, 20% Uso Livre, 50% Grandes Objetivos)
+    mat_p = cf["matriz_planejado"]
+    jan_p = mat_p[mat_p["mes"] == 1].iloc[0]
+    assert jan_p["renda_base"] == pytest.approx(1000.0)
+    assert jan_p["Investimentos"] == pytest.approx(300.0)
+    assert jan_p["Uso Livre"] == pytest.approx(200.0)
+    assert jan_p["Grandes Objetivos"] == pytest.approx(500.0)
+    assert jan_p["Total Planejado"] == pytest.approx(1000.0)

@@ -119,6 +119,32 @@ def analisar_controle_financeiro(
         )
     comparacao_df = pd.DataFrame(comp_rows)
 
+    # 2b. Matriz mensal de Orçamento Planejado (Mês x Categorias nominais a partir da renda planejada/real e metas)
+    metas_ord = (
+        metas.sort_values("percentual", ascending=False)
+        if not metas.empty
+        else pd.DataFrame(columns=["categoria", "percentual"])
+    )
+    renda_base_serie = meses_base["renda_planejada"].where(
+        meses_base["renda_planejada"] > 0,
+        meses_base["renda_real"],
+    )
+    matriz_planejado = pd.DataFrame(
+        {
+            "mes": meses_base["mes"],
+            "mes_nome": meses_base["mes_nome"],
+            "renda_base": renda_base_serie.astype(float),
+        }
+    )
+    cats_plan: list[str] = []
+    for r_m in metas_ord.itertuples(index=False):
+        cat_name = str(r_m.categoria)
+        matriz_planejado[cat_name] = matriz_planejado["renda_base"] * float(r_m.percentual)
+        cats_plan.append(cat_name)
+    matriz_planejado["Total Planejado"] = (
+        matriz_planejado[cats_plan].sum(axis=1) if cats_plan else 0.0
+    )
+
     # 3. Matriz mensal de Gastos Reais (Mês x Categorias)
     if not gastos.empty:
         piv = gastos.pivot_table(index="mes", columns="categoria", values="valor", aggfunc="sum", fill_value=0.0)
@@ -165,12 +191,14 @@ def analisar_controle_financeiro(
             "acoes_eua": val_eua,
             "total_investido": total_investido,
             "valor_em_conta_corrente": valor_em_conta,
+            "saldo_conta_corretora": float(cons["totais"].get("saldo_conta_b3", 0.0)),
             "patrimonio_liquido_total": patrimonio_liquido_total,
         },
         "metas": metas,
         "mensal": meses_base,
         "gastos": gastos,
         "comparacao": comparacao_df,
+        "matriz_planejado": matriz_planejado,
         "matriz_gastos": matriz_gastos,
         "resumo_controle": resumo_all,
         "resumo_anual_controle": resumo_anual_controle,
