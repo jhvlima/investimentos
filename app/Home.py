@@ -195,6 +195,33 @@ with col_bench:
         st.info("Execute a sincronização de mercado para gerar os benchmarks.")
 
 # Alocação por classe e setor
+def _format_donut(fig: go.Figure) -> go.Figure:
+    """Aplica visual limpo aos gráficos de rosca: apenas % dentro das fatias e nomes na legenda."""
+    fig.update_traces(
+        textinfo="percent",
+        texttemplate="%{percent:.1%}",
+        textposition="inside",
+        insidetextorientation="horizontal",
+        textfont=dict(size=12, color="#FFFFFF"),
+        marker=dict(line=dict(color="#FFFFFF", width=2)),
+        hovertemplate="<b>%{label}</b><br>R$ %{value:,.2f} (%{percent:.2%})<extra></extra>",
+    )
+    styled = style_plotly(fig, height=340, legend_top=False)
+    styled.update_layout(
+        uniformtext_minsize=11,
+        uniformtext_mode="hide",
+        legend=dict(
+            orientation="v",
+            yanchor="middle",
+            y=0.5,
+            xanchor="left",
+            x=1.02,
+            font=dict(size=12),
+        ),
+    )
+    return styled
+
+
 col_a1, col_a2 = st.columns(2)
 
 with col_a1:
@@ -205,15 +232,11 @@ with col_a1:
             cls_abertas,
             names="classe",
             values="valor_atual",
-            hole=0.58,
+            hole=0.56,
             color="classe",
             color_discrete_map=CLASS_COLORS,
         )
-        fig_cls.update_traces(
-            textinfo="label+percent",
-            hovertemplate="%{label}<br>R$ %{value:,.2f} (%{percent})<extra></extra>",
-        )
-        st.plotly_chart(style_plotly(fig_cls, height=340, legend_top=False), width="stretch")
+        st.plotly_chart(_format_donut(fig_cls), width="stretch")
     else:
         st.info("Sem posições abertas.")
 
@@ -234,19 +257,24 @@ with col_a2:
             pd.DataFrame([{"setor": "Renda Fixa", "valor_atual": cons["rf_resumo"]["valor_liquido_atual"]}])
         )
     if setor_parts:
-        setor_df = pd.concat(setor_parts, ignore_index=True).groupby("setor", as_index=False)["valor_atual"].sum()
+        setor_df = (
+            pd.concat(setor_parts, ignore_index=True)
+            .groupby("setor", as_index=False)["valor_atual"]
+            .sum()
+            .sort_values("valor_atual", ascending=False)
+        )
         fig_set = px.pie(
             setor_df,
             names="setor",
             values="valor_atual",
-            hole=0.58,
-            color_discrete_sequence=["#0D9488", "#2563EB", "#7C3AED", "#D97706", "#059669", "#4F46E5", "#0284C7", "#64748B"],
+            hole=0.56,
+            color_discrete_sequence=[
+                "#0D9488", "#2563EB", "#7C3AED", "#D97706",
+                "#059669", "#4F46E5", "#0284C7", "#DB2777",
+                "#65A30D", "#EA580C", "#0891B2", "#64748B",
+            ],
         )
-        fig_set.update_traces(
-            textinfo="label+percent",
-            hovertemplate="%{label}<br>R$ %{value:,.2f} (%{percent})<extra></extra>",
-        )
-        st.plotly_chart(style_plotly(fig_set, height=340, legend_top=False), width="stretch")
+        st.plotly_chart(_format_donut(fig_set), width="stretch")
 
 # Tabela consolidada com gradiente sutil nos extremos
 render_section_header("Resumo Consolidado por Classe", icon="custody")
