@@ -1,4 +1,4 @@
-"""Página 7 — Controle Financeiro Pessoal (Planejado, Gastos Reais e Visão Patrimonial)."""
+"""Página 7 — Controle Financeiro Pessoal (Patrimônio, Fluxo Histórico, Planejado, Gastos Reais e Controle)."""
 
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ from app.components.auth import is_demo_mode  # noqa: E402
 from app.components.inline_entry import (  # noqa: E402
     render_inline_controle_resumo_table,
     render_inline_gastos_table,
+    render_inline_renda_planejada_table,
 )
 from app.components.theme import (  # noqa: E402
-    CLASS_COLORS,
     PALETTE,
     apply_page_style,
     fmt_brl,
@@ -52,65 +52,358 @@ render_sidebar_brand(
     usdbrl=cons["eua_resumo"].get("usdbrl_atual"),
 )
 
-# Descobre anos disponíveis antes da análise detalhada
+# Descobre anos disponíveis antes da renderização do painel principal
 cf_init = analisar_controle_financeiro(repo)
 anos_disp = cf_init["anos_orcamento"] or [date.today().year]
+anos_ctrl_disp = cf_init["anos_controle"]
 
 render_page_header(
     title="Controle Financeiro Pessoal",
-    subtitle="Orçamento planejado vs. gastos reais integrado ao patrimônio de investimentos ao vivo (sem IMPORTRANGE).",
+    subtitle=(
+        "Visão unificada do seu patrimônio investido, saldos em conta e auditoria histórica (desde 2024), "
+        "organizada entre Planejado, Gastos Reais e Maiores Gastos."
+    ),
     icon="dividends",
-    badge="Patrimônio + Orçamento",
+    badge="Patrimônio · Fluxo · Orçamento",
 )
 
-# Seletor global de ano no topo
-c_sel, _ = st.columns([1, 4])
-ano_sel = c_sel.selectbox("Ano de referência (Planejado / Gastos Reais)", options=anos_disp, index=0)
-cf = analisar_controle_financeiro(repo, ano=ano_sel)
+# ---- PAINEL PRINCIPAL: AUDITORIA HISTÓRICA + PATRIMÔNIO POR ATIVO E CONTAS ----
+anos_aud_sel = (
+    st.session_state.get("aud_anos_controle_sel")
+    if "aud_anos_controle_sel" in st.session_state
+    else anos_ctrl_disp
+)
+# Limpa seleção caso o banco tenha mudado (ex.: alternância Demo -> Privado)
+anos_aud_valid = [a for a in (anos_aud_sel or []) if a in anos_ctrl_disp] or anos_ctrl_disp
 
-pat = cf["patrimonio"]
-mensal = cf["mensal"]
-renda_ano = float(mensal["renda_real"].sum())
-gasto_ano = float(mensal["total_gastos"].sum())
-saldo_ano = renda_ano - gasto_ano
+# Seletor de ano de referência fica logo abaixo; primeiro consolidamos com o ano mais recente e os anos da auditoria
+ano_padrao = anos_disp[0]
+cf_top = analisar_controle_financeiro(repo, ano=ano_padrao, anos_auditoria=anos_aud_valid)
+pat = cf_top["patrimonio"]
+aud = cf_top["auditoria"]
 
-# KPIs superiores unificados
+anos_sel_lbl = (
+    f"{min(anos_aud_valid)}–{max(anos_aud_valid)}"
+    if len(anos_aud_valid) > 1
+    else (str(anos_aud_valid[0]) if anos_aud_valid else "Sem registros")
+)
+pct_nao_calc = (
+    (aud["saidas_desconhecidas"] / aud["total_recebido"])
+    if aud["total_recebido"] > 0
+    else 0.0
+)
+
 k1, k2, k3, k4, k5 = st.columns(5)
-k1.metric("Total Investido (4 classes)", fmt_brl(pat["total_investido"]), help="Soma ao vivo de B3, Renda Fixa líquida, EUA e Cripto.")
-k2.metric("Valor em Conta Corrente", fmt_brl(pat["valor_em_conta_corrente"]))
-k3.metric("Patrimônio Total", fmt_brl(pat["patrimonio_liquido_total"]), help="Total Investido + Valor em Conta Corrente.")
-k4.metric(f"Renda Recebida ({ano_sel})", fmt_brl(renda_ano))
-k5.metric(f"Total Gasto ({ano_sel})", fmt_brl(gasto_ano), delta=f"Saldo: {fmt_brl(saldo_ano)}")
+k1.metric(
+    "Patrimônio Total",
+    fmt_brl(pat["patrimonio_liquido_total"]),
+    delta=f"Invest.: {fmt_brl(pat['total_investido'])} + Conta",
+    help="Soma ao vivo de B3, Renda Fixa líquida, EUA, Cripto e Saldo em Conta Corrente.",
+)
+k2.metric(
+    "Total Recebido (Histórico)",
+    fmt_brl(aud["total_recebido"]),
+    delta=f"Período: {anos_sel_lbl}",
+)
+k3.metric(
+    "Maiores Gastos Documentados",
+    fmt_brl(aud["total_gasto_registrado"]),
+    delta=f"Período: {anos_sel_lbl}",
+    help="Soma dos gastos expressivos e recorrentes registrados na aba Controle.",
+)
+k4.metric(
+    "Saídas Conhecidas",
+    fmt_brl(aud["saidas_conhecidas"]),
+    help="Patrimônio Total (Ativos + Conta Corrente) + Maiores Gastos Documentados.",
+)
+k5.metric(
+    "Saídas Não Calculadas",
+    fmt_brl(aud["saidas_desconhecidas"]),
+    delta=f"{fmt_pct(pct_nao_calc)} do recebido" if aud["total_recebido"] > 0 else None,
+    help="Parcela do Total Recebido gasta no dia a dia (alimentação, transporte, pequenos gastos) sem registro detalhado.",
+)
+
+col_pat, col_aud = st.columns([1.05, 1.35])
+
+with col_pat:
+    render_section_header("Patrimônio por Tipo de Ativo e Contas", icon="overview")
+    pat_rows = pd.DataFrame(
+        [
+            {"Item": "Ações B3", "Valor": pat["acoes_br"]},
+            {"Item": "Renda Fixa (Líquido Pós-IR)", "Valor": pat["renda_fixa"]},
+            {"Item": "Ações EUA (BRL)", "Valor": pat["acoes_eua"]},
+            {"Item": "Cripto (Líquido)", "Valor": pat["cripto"]},
+            {"Item": "Valor em Conta Corrente", "Valor": pat["valor_em_conta_corrente"]},
+            {"Item": "TOTAL GERAL", "Valor": pat["patrimonio_liquido_total"]},
+        ]
+    )
+    pat_rows["Participação"] = (
+        pat_rows["Valor"] / pat["patrimonio_liquido_total"]
+        if pat["patrimonio_liquido_total"] > 0
+        else 0.0
+    )
+    if pat["patrimonio_liquido_total"] > 0:
+        pat_rows.loc[pat_rows["Item"] == "TOTAL GERAL", "Participação"] = 1.0
+
+    styled_pat = style_financial_table(
+        pat_rows,
+        tint_cols={"Valor": (13, 148, 136)},
+        formatters={"Valor": fmt_brl, "Participação": fmt_pct},
+    )
+    st.dataframe(styled_pat, width="stretch", hide_index=True)
+    if pat.get("saldo_conta_corretora", 0.0) > 0:
+        st.caption(
+            f"Caixa separado em corretora (B3/Rico): **{fmt_brl(pat['saldo_conta_corretora'])}** "
+            "(acompanhado na página **Aportes e Corretoras**)."
+        )
+
+with col_aud:
+    render_section_header("Auditoria de Fluxo Acumulado (Receitas vs. Saídas)", icon="risk")
+    if anos_ctrl_disp:
+        anos_sel_widget = st.multiselect(
+            "Anos incluídos na Auditoria de Fluxo",
+            options=anos_ctrl_disp,
+            default=anos_aud_valid,
+            key="aud_anos_controle_sel",
+            help="Consolida os totais recebidos e maiores gastos documentados desde 2024.",
+        )
+        if anos_sel_widget != anos_aud_valid:
+            cf_top = analisar_controle_financeiro(repo, ano=ano_padrao, anos_auditoria=anos_sel_widget)
+            aud = cf_top["auditoria"]
+
+        fig_aud = go.Figure()
+        fig_aud.add_trace(
+            go.Bar(
+                y=["Fluxo Acumulado"],
+                x=[aud["total_recebido"]],
+                name="Total Recebido",
+                orientation="h",
+                marker_color=PALETTE["secondary"],
+            )
+        )
+        fig_aud.add_trace(
+            go.Bar(
+                y=["Composição das Saídas"],
+                x=[pat["patrimonio_liquido_total"]],
+                name="Patrimônio + Conta",
+                orientation="h",
+                marker_color=PALETTE["primary"],
+            )
+        )
+        fig_aud.add_trace(
+            go.Bar(
+                y=["Composição das Saídas"],
+                x=[aud["total_gasto_registrado"]],
+                name="Maiores Gastos Doc.",
+                orientation="h",
+                marker_color=PALETTE["accent"],
+            )
+        )
+        fig_aud.add_trace(
+            go.Bar(
+                y=["Composição das Saídas"],
+                x=[max(0.0, aud["saidas_desconhecidas"])],
+                name="Não Calculadas",
+                orientation="h",
+                marker_color="#94A3B8",
+            )
+        )
+        fig_aud.update_layout(barmode="stack")
+        fig_aud.update_xaxes(tickprefix="R$ ")
+        st.plotly_chart(style_plotly(fig_aud, height=260), width="stretch")
+    else:
+        st.info("Cadastre ou importe o histórico anual na aba Controle (Maiores Gastos) para auditar seu fluxo.")
 
 st.divider()
 
-tab_comp, tab_gastos, tab_ctrl, tab_edit = st.tabs(
+# Seletor de ano para as abas Planejado e Gastos Reais
+c_sel, c_info = st.columns([1.2, 3.8])
+ano_sel = c_sel.selectbox("Ano de referência (Planejado / Gastos Reais)", options=anos_disp, index=0)
+cf = analisar_controle_financeiro(repo, ano=int(ano_sel), anos_auditoria=aud["anos"] if anos_ctrl_disp else None)
+
+mensal = cf["mensal"]
+metas = cf["metas"]
+comp = cf["comparacao"]
+renda_ano_real = float(mensal["renda_real"].sum())
+gasto_ano_real = float(mensal["total_gastos"].sum())
+c_info.caption(
+    f"Resumo de **{ano_sel}**: Renda Real **{fmt_brl(renda_ano_real)}** · "
+    f"Gastos Reais Documentados **{fmt_brl(gasto_ano_real)}** · "
+    f"Diferença **{fmt_brl(renda_ano_real - gasto_ano_real)}**."
+)
+
+tab_plan, tab_gastos, tab_ctrl, tab_edit = st.tabs(
     [
-        ":material/compare_arrows: Planejado vs. Realizado",
+        ":material/calendar_month: Planejado",
         ":material/receipt_long: Gastos Reais",
-        ":material/account_balance_wallet: Controle & Compras",
-        ":material/edit_note: Lançar & Configurar",
+        ":material/account_balance_wallet: Controle (Maiores Gastos)",
+        ":material/edit_note: Configurar & Importar",
     ]
 )
 
-# ---- ABA 1: PLANEJADO VS REALIZADO ----
-with tab_comp:
-    comp = cf["comparacao"]
-    if comp.empty:
-        st.info("Ainda não há orçamento planejado ou gastos reais cadastrados para este ano.")
+# ---- ABA 1: PLANEJADO ----
+with tab_plan:
+    st.caption(
+        "Defina seus percentuais por categoria e visualize automaticamente os valores nominais mês a mês "
+        "conforme sua renda mensal planejada (ou realize simulações rápidas abaixo)."
+    )
+
+    if metas.empty:
+        st.info("Nenhuma meta percentual configurada para este ano. Defina os percentuais na aba Configurar & Importar.")
     else:
-        col_c1, col_c2 = st.columns(2)
+        renda_pos = mensal.loc[mensal["renda_planejada"] > 0, "renda_planejada"]
+        if renda_pos.empty:
+            renda_pos = mensal.loc[mensal["renda_real"] > 0, "renda_real"]
+        renda_sim_default = float(renda_pos.mean()) if not renda_pos.empty else 5000.0
+
+        col_sim, col_donut = st.columns([1.35, 1.0])
+        with col_sim:
+            render_section_header(f"Simulador Mensal de Metas ({ano_sel})", icon="target")
+            renda_sim = st.number_input(
+                "Simular renda mensal (R$)",
+                min_value=0.0,
+                value=round(renda_sim_default, 2),
+                step=250.0,
+                format="%.2f",
+                key=f"sim_renda_{ano_sel}",
+            )
+            metas_ord = metas.sort_values("percentual", ascending=False).copy()
+            sim_df = pd.DataFrame(
+                {
+                    "Categoria": metas_ord["categoria"],
+                    "Meta (%)": metas_ord["percentual"],
+                    "Valor Mensal (R$)": metas_ord["percentual"] * renda_sim,
+                    "Projeção Anual (12m)": metas_ord["percentual"] * renda_sim * 12.0,
+                }
+            )
+            tot_sim = pd.DataFrame(
+                [
+                    {
+                        "Categoria": "TOTAL",
+                        "Meta (%)": float(sim_df["Meta (%)"].sum()),
+                        "Valor Mensal (R$)": float(sim_df["Valor Mensal (R$)"].sum()),
+                        "Projeção Anual (12m)": float(sim_df["Projeção Anual (12m)"].sum()),
+                    }
+                ]
+            )
+            styled_sim = style_financial_table(
+                pd.concat([sim_df, tot_sim], ignore_index=True),
+                tint_cols={"Valor Mensal (R$)": (13, 148, 136)},
+                formatters={
+                    "Meta (%)": fmt_pct,
+                    "Valor Mensal (R$)": fmt_brl,
+                    "Projeção Anual (12m)": fmt_brl,
+                },
+            )
+            st.dataframe(styled_sim, width="stretch", hide_index=True)
+
+        with col_donut:
+            render_section_header("Distribuição Percentual das Metas", icon="overview")
+            fig_m = px.pie(
+                metas_ord,
+                names="categoria",
+                values="percentual",
+                hole=0.55,
+                color_discrete_sequence=[
+                    "#0D9488", "#2563EB", "#7C3AED", "#D97706",
+                    "#059669", "#4F46E5", "#0284C7", "#64748B",
+                ],
+            )
+            fig_m.update_traces(
+                textinfo="percent",
+                texttemplate="%{percent:.1%}",
+                textposition="inside",
+                insidetextorientation="horizontal",
+                textfont=dict(size=12, color="#FFFFFF"),
+                marker=dict(line=dict(color="#FFFFFF", width=2)),
+                hovertemplate="<b>%{label}</b><br>%{percent:.1%}<extra></extra>",
+            )
+            fig_m_styled = style_plotly(fig_m, height=340, legend_top=False)
+            fig_m_styled.update_layout(
+                uniformtext_minsize=11,
+                uniformtext_mode="hide",
+                legend=dict(orientation="v", yanchor="middle", y=0.5, xanchor="left", x=1.02, font=dict(size=12)),
+            )
+            st.plotly_chart(fig_m_styled, width="stretch")
+
+        render_section_header(f"Matriz Mensal Planejada — Valores Nominais ({ano_sel})", icon="bars")
+        mat_p = cf["matriz_planejado"]
+        tbl_p = mat_p.drop(columns=["mes"]).rename(columns={"mes_nome": "Mês", "renda_base": "Renda Base"})
+        tot_p_row = {"Mês": "TOTAL ANUAL"}
+        for col in tbl_p.columns:
+            if col != "Mês":
+                tot_p_row[col] = float(tbl_p[col].sum())
+        tbl_p_final = pd.concat([tbl_p, pd.DataFrame([tot_p_row])], ignore_index=True)
+        styled_p = style_financial_table(
+            tbl_p_final,
+            tint_cols={"Total Planejado": (13, 148, 136)},
+            formatters={col: fmt_brl for col in tbl_p_final.columns if col != "Mês"},
+        )
+        st.dataframe(styled_p, width="stretch", hide_index=True)
+
+        if not is_demo_mode():
+            with st.expander(f"Editar Renda Planejada por Mês ({ano_sel})", icon=":material/edit_calendar:"):
+                render_inline_renda_planejada_table(repo, mensal, ano=int(ano_sel), key="inline_renda_plan")
+
+    if not comp.empty:
+        st.divider()
+        render_section_header(f"Planejado vs. Realizado ({ano_sel})", icon="target")
+        st.caption(
+            "Compara os valores planejados do ano com o que foi registrado em Gastos Reais "
+            "(Ações e Bitcoin são somados na meta Investimentos)."
+        )
+        col_c1, col_c2 = st.columns([1.05, 1.35])
         with col_c1:
-            render_section_header(f"Planejado vs. Realizado por Categoria ({ano_sel})", icon="bars")
             fig_pr = go.Figure()
             fig_pr.add_trace(go.Bar(name="Planejado", x=comp["categoria"], y=comp["planejado"], marker_color="#94A3B8"))
             fig_pr.add_trace(go.Bar(name="Realizado", x=comp["categoria"], y=comp["realizado"], marker_color=PALETTE["primary"]))
             fig_pr.update_layout(barmode="group")
             fig_pr.update_yaxes(tickprefix="R$ ")
-            st.plotly_chart(style_plotly(fig_pr, height=360), width="stretch")
+            st.plotly_chart(style_plotly(fig_pr, height=340), width="stretch")
 
         with col_c2:
-            render_section_header(f"Renda vs. Gastos Mensais ({ano_sel})", icon="risk")
+            comp_disp = pd.DataFrame(
+                {
+                    "Categoria": comp["categoria"],
+                    "Meta (%)": comp["meta_pct"],
+                    "Real (%)": comp["real_pct"],
+                    "Planejado (R$)": comp["planejado"],
+                    "Realizado (R$)": comp["realizado"],
+                    "Diferença": comp["diferenca"],
+                    "Desvio (p.p.)": comp["desvio_pct"],
+                }
+            )
+            styled_comp = style_financial_table(
+                comp_disp,
+                diverging_cols={"Diferença": None, "Desvio (p.p.)": 0.25},
+                tint_cols={"Realizado (R$)": (13, 148, 136)},
+                formatters={
+                    "Meta (%)": fmt_pct,
+                    "Real (%)": fmt_pct,
+                    "Planejado (R$)": fmt_brl,
+                    "Realizado (R$)": fmt_brl,
+                    "Diferença": fmt_brl,
+                    "Desvio (p.p.)": lambda v: fmt_pct(v, signed=True),
+                },
+            )
+            st.dataframe(styled_comp, width="stretch", hide_index=True)
+
+# ---- ABA 2: GASTOS REAIS ----
+with tab_gastos:
+    st.caption(
+        "Registro mensal dos gastos reais lembrados e acompanhados ao longo do ano "
+        "(não exige lançar cada gasto pequeno do dia a dia)."
+    )
+    matriz = cf["matriz_gastos"]
+    gastos_df = cf["gastos"]
+    if gastos_df.empty:
+        st.info("Nenhum gasto mensal registrado para este ano.")
+        if not is_demo_mode():
+            render_inline_gastos_table(repo, gastos_df, ano=int(ano_sel), key="inline_gastos_cf")
+    else:
+        col_g1, col_g2 = st.columns(2)
+        with col_g1:
+            render_section_header(f"Renda vs. Gastos Reais ({ano_sel})", icon="risk")
             fig_rm = go.Figure()
             fig_rm.add_trace(go.Bar(name="Renda Real", x=mensal["mes_nome"], y=mensal["renda_real"], marker_color=PALETTE["secondary"]))
             fig_rm.add_trace(go.Bar(name="Total Gastos", x=mensal["mes_nome"], y=mensal["total_gastos"], marker_color=PALETTE["accent"]))
@@ -125,69 +418,25 @@ with tab_comp:
             )
             fig_rm.update_layout(barmode="group")
             fig_rm.update_yaxes(tickprefix="R$ ")
-            st.plotly_chart(style_plotly(fig_rm, height=360), width="stretch")
+            st.plotly_chart(style_plotly(fig_rm, height=350), width="stretch")
 
-        render_section_header(f"Desvio Orçamentário por Categoria ({ano_sel})", icon="target")
-        st.caption(
-            "Na comparação anual, gastos em Ações e Bitcoin são agrupados na meta de Investimentos. "
-            "Valores positivos em 'Economia / Margem' indicam gasto abaixo do planejado."
-        )
-        # Para visualização intuitiva: margem = planejado - realizado (exceto Investimentos/Reserva onde gastar mais = bom)
-        comp_disp = pd.DataFrame(
-            {
-                "Categoria": comp["categoria"],
-                "Meta (%)": comp["meta_pct"],
-                "Real (%)": comp["real_pct"],
-                "Planejado (R$)": comp["planejado"],
-                "Realizado (R$)": comp["realizado"],
-                "Diferença (Real - Plan.)": comp["diferenca"],
-                "Desvio (p.p.)": comp["desvio_pct"],
-            }
-        )
-        styled_comp = style_financial_table(
-            comp_disp,
-            diverging_cols={
-                "Diferença (Real - Plan.)": None,
-                "Desvio (p.p.)": 0.25,
-            },
-            tint_cols={"Realizado (R$)": (13, 148, 136)},
-            formatters={
-                "Meta (%)": fmt_pct,
-                "Real (%)": fmt_pct,
-                "Planejado (R$)": fmt_brl,
-                "Realizado (R$)": fmt_brl,
-                "Diferença (Real - Plan.)": fmt_brl,
-                "Desvio (p.p.)": lambda v: fmt_pct(v, signed=True),
-            },
-        )
-        st.dataframe(styled_comp, width="stretch", hide_index=True)
-
-# ---- ABA 2: GASTOS REAIS ----
-with tab_gastos:
-    matriz = cf["matriz_gastos"]
-    gastos_df = cf["gastos"]
-    if gastos_df.empty:
-        st.info("Nenhum gasto mensal registrado para este ano.")
-        if not is_demo_mode():
-            render_inline_gastos_table(repo, gastos_df, ano=int(ano_sel), key="inline_gastos_cf")
-    else:
-        render_section_header(f"Distribuição Mensal de Gastos por Categoria ({ano_sel})", icon="bars")
-        g_plot = gastos_df.copy()
-        g_plot["mes_nome"] = g_plot["mes"].map(MESES_NOMES)
-        ordem_meses = [MESES_NOMES[m] for m in range(1, 13)]
-        fig_st = px.bar(
-            g_plot,
-            x="mes_nome",
-            y="valor",
-            color="categoria",
-            category_orders={"mes_nome": ordem_meses},
-            labels={"mes_nome": "Mês", "valor": "Valor (R$)", "categoria": "Categoria"},
-        )
-        fig_st.update_yaxes(tickprefix="R$ ")
-        st.plotly_chart(style_plotly(fig_st, height=360), width="stretch")
+        with col_g2:
+            render_section_header(f"Gastos Reais por Categoria ({ano_sel})", icon="bars")
+            g_plot = gastos_df.copy()
+            g_plot["mes_nome"] = g_plot["mes"].map(MESES_NOMES)
+            ordem_meses = [MESES_NOMES[m] for m in range(1, 13)]
+            fig_st = px.bar(
+                g_plot,
+                x="mes_nome",
+                y="valor",
+                color="categoria",
+                category_orders={"mes_nome": ordem_meses},
+                labels={"mes_nome": "Mês", "valor": "Valor (R$)", "categoria": "Categoria"},
+            )
+            fig_st.update_yaxes(tickprefix="R$ ")
+            st.plotly_chart(style_plotly(fig_st, height=350), width="stretch")
 
         render_section_header(f"Tabela Completa — Gastos Reais ({ano_sel})", icon="custody")
-        cols_num = [c for c in matriz.columns if c not in ("mes", "mes_nome")]
         tbl_g = matriz.drop(columns=["mes"]).rename(columns={"mes_nome": "Mês", "renda_real": "Renda Real"})
         total_dict = {"Mês": "TOTAL"}
         for col in tbl_g.columns:
@@ -206,74 +455,56 @@ with tab_gastos:
         if not is_demo_mode():
             render_inline_gastos_table(repo, gastos_df, ano=int(ano_sel), key="inline_gastos_cf")
 
-# ---- ABA 3: CONTROLE & COMPRAS (2024..2026) ----
+# ---- ABA 3: CONTROLE (MAIORES GASTOS DESDE 2024) ----
 with tab_ctrl:
+    st.caption(
+        "Histórico consolidado dos maiores gastos documentados (viagens, equipamentos, compras expressivas e "
+        "despesas recorrentes principais) versus renda recebida em cada mês."
+    )
     res_ctrl = cf["resumo_controle"]
     res_anual = cf["resumo_anual_controle"]
 
-    # Breakdown patrimonial ao vivo (equivalente à tabela superior da aba Controle)
-    render_section_header("Composição Patrimonial Ao Vivo", icon="overview")
-    pat_rows = pd.DataFrame(
-        [
-            {"Item": "Ações B3", "Valor": pat["acoes_br"]},
-            {"Item": "Renda Fixa (Emergência / Pós-IR)", "Valor": pat["renda_fixa"]},
-            {"Item": "Ações EUA (BRL)", "Valor": pat["acoes_eua"]},
-            {"Item": "Cripto (Líquido)", "Valor": pat["cripto"]},
-            {"Item": "Valor em Conta Corrente", "Valor": pat["valor_em_conta_corrente"]},
-            {"Item": "TOTAL GERAL", "Valor": pat["patrimonio_liquido_total"]},
-        ]
-    )
-    pat_rows["Participação"] = (
-        pat_rows["Valor"] / pat["patrimonio_liquido_total"] if pat["patrimonio_liquido_total"] > 0 else 0.0
-    )
-    pat_rows.loc[pat_rows["Item"] == "TOTAL GERAL", "Participação"] = 1.0
-
-    col_p1, col_p2 = st.columns([1.2, 1.3])
-    with col_p1:
-        styled_pat = style_financial_table(
-            pat_rows,
-            tint_cols={"Valor": (13, 148, 136)},
-            formatters={"Valor": fmt_brl, "Participação": fmt_pct},
-        )
-        st.dataframe(styled_pat, width="stretch", hide_index=True)
-
-    with col_p2:
-        # Auditoria de Fluxo (Recebido vs. Saídas Conhecidas vs. Desconhecidas)
-        anos_ctrl_disp = cf["anos_controle"]
-        anos_aud_sel = st.multiselect(
-            "Anos incluídos na Auditoria de Fluxo",
-            options=anos_ctrl_disp,
-            default=anos_ctrl_disp,
-            help="Na planilha original, a fórmula somava apenas 2024+2025; aqui você escolhe exatamente quais anos auditar.",
-        )
-        cf_aud = analisar_controle_financeiro(repo, ano=ano_sel, anos_auditoria=anos_aud_sel)
-        aud = cf_aud["auditoria"]
-
-        a1, a2 = st.columns(2)
-        a1.metric("Total Recebido (anos sel.)", fmt_brl(aud["total_recebido"]))
-        a2.metric("Gastos Registrados (anos sel.)", fmt_brl(aud["total_gasto_registrado"]))
-        a3, a4 = st.columns(2)
-        a3.metric("Saídas Conhecidas (Patr. + Gastos)", fmt_brl(aud["saidas_conhecidas"]))
-        a4.metric("Diferença / Não Rastreado", fmt_brl(aud["saidas_desconhecidas"]))
-
-    if not res_anual.empty or not is_demo_mode():
-        st.divider()
+    if res_anual.empty and is_demo_mode():
+        st.info("Nenhum resumo anual cadastrado ainda.")
+    else:
         c_an1, c_an2 = st.columns([1.15, 1.35])
         with c_an1:
-            render_section_header("Comparativo Anual — Recebido vs. Gasto", icon="bars")
+            render_section_header("Comparativo Anual — Recebido vs. Maiores Gastos", icon="bars")
             if not res_anual.empty:
                 fig_an = go.Figure()
                 fig_an.add_trace(go.Bar(name="Total Recebido", x=res_anual["ano"].astype(str), y=res_anual["total_recebido"], marker_color=PALETTE["primary"]))
-                fig_an.add_trace(go.Bar(name="Total Gasto", x=res_anual["ano"].astype(str), y=res_anual["total_gasto"], marker_color=PALETTE["accent"]))
+                fig_an.add_trace(go.Bar(name="Maiores Gastos", x=res_anual["ano"].astype(str), y=res_anual["total_gasto"], marker_color=PALETTE["accent"]))
                 fig_an.update_layout(barmode="group")
                 fig_an.update_yaxes(tickprefix="R$ ")
                 st.plotly_chart(style_plotly(fig_an, height=320), width="stretch")
+
+                res_an_disp = res_anual.rename(
+                    columns={
+                        "ano": "Ano",
+                        "total_recebido": "Total Recebido",
+                        "total_gasto": "Maiores Gastos",
+                        "qtd_compras": "Meses c/ Registro",
+                        "saldo_anual": "Saldo Anual",
+                    }
+                )
+                styled_an = style_financial_table(
+                    res_an_disp,
+                    diverging_cols={"Saldo Anual": None},
+                    tint_cols={"Maiores Gastos": (217, 119, 6)},
+                    formatters={
+                        "Ano": lambda a: str(int(a)),
+                        "Total Recebido": fmt_brl,
+                        "Maiores Gastos": fmt_brl,
+                        "Saldo Anual": fmt_brl,
+                    },
+                )
+                st.dataframe(styled_an, width="stretch", hide_index=True)
             else:
                 st.info("Nenhum resumo anual cadastrado ainda.")
 
         with c_an2:
             render_section_header("Detalhe Mensal de Compras por Ano", icon="custody")
-            anos_ctrl_opts = sorted(cf["anos_controle"], reverse=True) if cf["anos_controle"] else [int(ano_sel)]
+            anos_ctrl_opts = sorted(anos_ctrl_disp, reverse=True) if anos_ctrl_disp else [int(ano_sel)]
             ano_ctrl_sel = st.selectbox("Visualizar ano", options=anos_ctrl_opts)
             sub_ctrl = res_ctrl[res_ctrl["ano"] == ano_ctrl_sel].copy() if not res_ctrl.empty else pd.DataFrame()
             if is_demo_mode():
@@ -307,7 +538,7 @@ with tab_ctrl:
             else:
                 render_inline_controle_resumo_table(repo, sub_ctrl, ano=int(ano_ctrl_sel), key="inline_ctrl_cf")
 
-# ---- ABA 4: LANÇAR & CONFIGURAR ----
+# ---- ABA 4: CONFIGURAR & IMPORTAR ----
 with tab_edit:
     if is_demo_mode():
         st.info(

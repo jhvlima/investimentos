@@ -21,6 +21,7 @@ from app.components.inline_entry import (
     save_inline_operacoes,
     save_inline_proventos,
     save_inline_renda_fixa,
+    save_inline_renda_planejada,
 )
 from carteira.db import PortfolioRepository
 
@@ -158,3 +159,14 @@ def test_save_inline_aportes_and_controle_financeiro(tmp_path: Path) -> None:
     ctrl = repo.get_controle_resumo_mensal(2026)
     assert ctrl.iloc[0]["compras"] == "Monitor"
     assert ctrl.iloc[0]["total_gasto"] == pytest.approx(3100.0)
+
+    saved_rp, errs_rp = save_inline_renda_planejada(
+        repo,
+        [{"Mês": "Fevereiro", "Renda Planejada (R$)": 7200.0}],
+        ano=2026,
+    )
+    assert errs_rp == []
+    assert saved_rp == 1
+    om = repo.get_orcamento_mensal(2026)
+    feb = om[om["mes"] == 2].iloc[0]
+    assert feb["renda_planejada"] == pytest.approx(7200.0)

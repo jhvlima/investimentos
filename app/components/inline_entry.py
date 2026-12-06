@@ -398,6 +398,26 @@ def save_inline_controle_resumo(
     return saved, errors
 
 
+def save_inline_renda_planejada(
+    repo: PortfolioRepository,
+    rows: list[dict[str, Any]],
+    *,
+    ano: int,
+) -> tuple[int, list[str]]:
+    """Persiste renda planejada mensal editada diretamente na tabela."""
+    saved = 0
+    errors: list[str] = []
+    for row in rows:
+        mes_num = _parse_mes(row.get("Mês"))
+        if mes_num is None:
+            errors.append("Renda Planejada: mês inválido na linha editada.")
+            continue
+        val = max(0.0, _to_float(row.get("Renda Planejada (R$)")))
+        repo.upsert_orcamento_mensal(ano=int(ano), mes=mes_num, renda_planejada=val)
+        saved += 1
+    return saved, errors
+
+
 def _editor_nonce(key: str) -> int:
     return int(st.session_state.get(f"_nonce_{key}", 0))
 
@@ -972,4 +992,46 @@ def render_inline_controle_resumo_table(
             if idx not in seen_idx:
                 cands.append(edited.iloc[idx].to_dict())
         saved, errs = save_inline_controle_resumo(repo, cands, ano=ano)
+        _finalize_save(repo, key, saved, errs)
+
+
+def render_inline_renda_planejada_table(
+    repo: PortfolioRepository,
+    mensal_df: pd.DataFrame,
+    *,
+    ano: int,
+    key: str,
+) -> None:
+    """Renderiza edição mensal de Renda Planejada em tabela direta."""
+    _show_flash(key)
+    base_df = pd.DataFrame(
+        {
+            "Mês": mensal_df["mes_nome"].astype(str),
+            "Renda Planejada (R$)": mensal_df["renda_planejada"].astype("float64"),
+            "Renda Real (ref.)": mensal_df["renda_real"].astype("float64"),
+        }
+    )
+    widget_key = f"{key}_{_editor_nonce(key)}"
+    edited = st.data_editor(
+        base_df,
+        key=widget_key,
+        num_rows="fixed",
+        hide_index=True,
+        width="stretch",
+        disabled=["Mês", "Renda Real (ref.)"],
+        column_config={
+            "Mês": st.column_config.TextColumn("Mês"),
+            "Renda Planejada (R$)": st.column_config.NumberColumn(
+                "Renda Planejada (R$)",
+                min_value=0.0,
+                format="%.2f",
+            ),
+            "Renda Real (ref.)": st.column_config.NumberColumn("Renda Real (ref.)", format="%.2f"),
+        },
+    )
+    if st.button("Salvar renda planejada", key=f"btn_{key}", icon=":material/save:", type="primary", width="stretch"):
+        state = st.session_state.get(widget_key) or {}
+        edited_rows = state.get("edited_rows", {}) or {}
+        cands = [edited.iloc[int(idx)].to_dict() for idx in edited_rows if 0 <= int(idx) < len(edited)]
+        saved, errs = save_inline_renda_planejada(repo, cands, ano=ano)
         _finalize_save(repo, key, saved, errs)
