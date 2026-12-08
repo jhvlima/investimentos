@@ -15,7 +15,8 @@ dependencies = [
     "yfinance>=0.2.50",
     "requests>=2.31",
     "plotly>=5.22",
-    "streamlit>=1.38",
+    "streamlit>=1.42",
+    "Authlib>=1.3.2",
 ]
 
 [project.optional-dependencies]

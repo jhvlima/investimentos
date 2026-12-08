@@ -18,7 +18,9 @@ from app.components.auth import (  # noqa: E402
     COOKIE_MAX_AGE_SECONDS,
     COOKIE_NAME,
     create_auth_token,
+    get_google_oauth_provider,
     is_demo_mode,
+    is_google_user_authorized,
     verify_auth_token,
 )
 
@@ -46,6 +48,7 @@ def test_create_and_verify_auth_token_security() -> None:
 
 
 def test_is_demo_mode_auto_authenticates_from_valid_cookie(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv("CARTEIRA_APP_PASSWORD", "segredo123")
     monkeypatch.setenv("CARTEIRA_AUTH_COOKIE_SECRET", "rotacao1")
 
@@ -74,6 +77,7 @@ def test_is_demo_mode_auto_authenticates_from_valid_cookie(monkeypatch: pytest.M
 
 
 def test_apptest_login_remember_and_logout_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(st, "secrets", {})
     demo_db = tmp_path / "demo.db"
     private_db = tmp_path / "private.db"
     monkeypatch.setenv("CARTEIRA_DEMO_DB_PATH", str(demo_db))
@@ -104,3 +108,114 @@ def test_apptest_login_remember_and_logout_flow(tmp_path: Path, monkeypatch: pyt
     at.run()
     assert not at.exception
     assert any("Modo Demo" in c.value for c in at.sidebar.caption)
+
+
+def _sample_google_auth_section(*, subprovider: bool = False, complete: bool = True) -> dict:
+    base: dict = {
+        "redirect_uri": "http://localhost:8501/oauth2callback",
+        "cookie_secret": "segredo-cookie-oauth-teste",
+    }
+    creds = {
+        "client_id": "123456.apps.googleusercontent.com",
+        "client_secret": "sec-abc" if complete else "",
+        "server_metadata_url": "https://accounts.google.com/.well-known/openid-configuration",
+    }
+    if subprovider:
+        base["google"] = creds
+    else:
+        base.update(creds)
+    return base
+
+
+def test_google_oauth_provider_detection(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(st, "secrets", {"auth": _sample_google_auth_section(subprovider=False, complete=True)})
+    assert get_google_oauth_provider() == ""
+
+    monkeypatch.setattr(st, "secrets", {"auth": _sample_google_auth_section(subprovider=True, complete=True)})
+    assert get_google_oauth_provider() == "google"
+
+    monkeypatch.setattr(st, "secrets", {"auth": _sample_google_auth_section(subprovider=False, complete=False)})
+    assert get_google_oauth_provider() is None
+
+    monkeypatch.setattr(st, "secrets", {})
+    assert get_google_oauth_provider() is None
+
+
+def test_google_oauth_authorization_and_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CARTEIRA_APP_PASSWORD", raising=False)
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    monkeypatch.delenv("CARTEIRA_ALLOWED_GOOGLE_EMAILS", raising=False)
+    monkeypatch.delenv("ALLOWED_GOOGLE_EMAILS", raising=False)
+    monkeypatch.setattr(st, "session_state", {})
+    monkeypatch.setattr(st, "context", SimpleNamespace(cookies={}))
+    monkeypatch.setattr(st, "secrets", {"auth": _sample_google_auth_section()})
+
+    # 1. Sem login -> Modo Demo
+    monkeypatch.setattr(st, "user", SimpleNamespace(is_logged_in=False, email="", email_verified=False))
+    assert is_google_user_authorized() is False
+    assert is_demo_mode() is True
+
+    # 2. Logado no Google, mas sem ALLOWED_GOOGLE_EMAILS -> continua em Demo (fail-closed)
+    monkeypatch.setattr(st, "user", SimpleNamespace(is_logged_in=True, email="eu@gmail.com", email_verified=True))
+    assert is_google_user_authorized() is False
+    assert is_demo_mode() is True
+
+    # 3. Logado com e-mail não listado -> continua em Demo
+    monkeypatch.setattr(
+        st,
+        "secrets",
+        {"auth": _sample_google_auth_section(), "ALLOWED_GOOGLE_EMAILS": ["dono@gmail.com"]},
+    )
+    assert is_google_user_authorized() is False
+    assert is_demo_mode() is True
+
+    # 4. E-mail listado, porém não verificado -> continua em Demo
+    monkeypatch.setattr(st, "user", SimpleNamespace(is_logged_in=True, email="dono@gmail.com", email_verified=False))
+    assert is_google_user_authorized() is False
+    assert is_demo_mode() is True
+
+    # 5. E-mail autorizado e verificado (case-insensitive) -> Modo Privado
+    monkeypatch.setattr(st, "user", SimpleNamespace(is_logged_in=True, email="  Dono@Gmail.com ", email_verified=True))
+    assert is_google_user_authorized() is True
+    assert is_demo_mode() is False
+
+
+def test_apptest_google_login_sidebar_and_authorized_private_mode(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    demo_db = tmp_path / "demo.db"
+    private_db = tmp_path / "private.db"
+    monkeypatch.setenv("CARTEIRA_DEMO_DB_PATH", str(demo_db))
+    monkeypatch.setenv("CARTEIRA_DB_PATH", str(private_db))
+    monkeypatch.delenv("CARTEIRA_APP_PASSWORD", raising=False)
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    monkeypatch.delenv("CARTEIRA_ALLOWED_GOOGLE_EMAILS", raising=False)
+    monkeypatch.delenv("ALLOWED_GOOGLE_EMAILS", raising=False)
+    monkeypatch.setenv("TURSO_DATABASE_URL", "")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
+    monkeypatch.setattr(
+        st,
+        "secrets",
+        {"auth": _sample_google_auth_section(), "ALLOWED_GOOGLE_EMAILS": ["joao@gmail.com"]},
+    )
+
+    # Sem usuário Google autenticado -> Modo Demo com botão "Entrar com Google"
+    monkeypatch.setattr(st, "user", SimpleNamespace(is_logged_in=False, email="", email_verified=False))
+    st.cache_data.clear()
+    at_demo = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=30)
+    at_demo.run()
+    assert not at_demo.exception
+    assert not private_db.exists()
+    assert any("Modo Demo" in c.value for c in at_demo.sidebar.caption)
+    assert any("Entrar com Google" in b.label for b in at_demo.sidebar.button)
+
+    # Usuário Google autorizado -> entra direto no Modo Privado exibindo o e-mail e botão de sair
+    monkeypatch.setattr(st, "user", SimpleNamespace(is_logged_in=True, email="joao@gmail.com", email_verified=True))
+    st.cache_data.clear()
+    at_priv = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=30)
+    at_priv.run()
+    assert not at_priv.exception
+    assert private_db.exists()
+    assert any("joao@gmail.com" in c.value for c in at_priv.sidebar.caption)
+    assert any("Sair (voltar ao Demo)" in b.label for b in at_priv.sidebar.button)

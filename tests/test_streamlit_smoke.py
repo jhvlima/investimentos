@@ -25,6 +25,7 @@ PAGES = [
 @pytest.mark.skipif(not DB_PATH.exists(), reason="Banco data/carteira.db não encontrado")
 @pytest.mark.parametrize("page_rel", PAGES)
 def test_streamlit_page_renders_without_exception(page_rel: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.delenv("CARTEIRA_DB_PATH", raising=False)
     monkeypatch.delenv("CARTEIRA_DEMO_DB_PATH", raising=False)
     monkeypatch.delenv("CARTEIRA_APP_PASSWORD", raising=False)
@@ -44,6 +45,7 @@ def test_streamlit_page_renders_with_empty_db(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     empty_db = tmp_path / "empty.db"
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv("CARTEIRA_DB_PATH", str(empty_db))
     monkeypatch.delenv("CARTEIRA_DEMO_DB_PATH", raising=False)
     monkeypatch.delenv("CARTEIRA_APP_PASSWORD", raising=False)
@@ -62,6 +64,7 @@ def test_public_demo_and_private_login_switch(
 ) -> None:
     demo_db = tmp_path / "demo.db"
     private_db = tmp_path / "private.db"
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv("CARTEIRA_DEMO_DB_PATH", str(demo_db))
     monkeypatch.setenv("CARTEIRA_DB_PATH", str(private_db))
     monkeypatch.setenv("CARTEIRA_APP_PASSWORD", "segredo123")
@@ -107,6 +110,7 @@ def test_demo_mode_never_calls_turso_even_when_env_vars_set(
 ) -> None:
     demo_db = tmp_path / "demo.db"
     private_db = tmp_path / "private.db"
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv("CARTEIRA_DEMO_DB_PATH", str(demo_db))
     monkeypatch.setenv("CARTEIRA_DB_PATH", str(private_db))
     monkeypatch.setenv("CARTEIRA_APP_PASSWORD", "segredo123")
