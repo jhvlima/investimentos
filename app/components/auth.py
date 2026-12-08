@@ -67,7 +67,12 @@ def get_allowed_google_emails() -> set[str]:
             return parsed
     try:
         if "ALLOWED_GOOGLE_EMAILS" in st.secrets:
-            return _parse_email_list(st.secrets["ALLOWED_GOOGLE_EMAILS"])
+            parsed = _parse_email_list(st.secrets["ALLOWED_GOOGLE_EMAILS"])
+            if parsed:
+                return parsed
+        auth_sec = st.secrets.get("auth") if "auth" in st.secrets else None
+        if auth_sec and hasattr(auth_sec, "get") and "ALLOWED_GOOGLE_EMAILS" in auth_sec:
+            return _parse_email_list(auth_sec.get("ALLOWED_GOOGLE_EMAILS"))
     except Exception:
         pass
     return set()

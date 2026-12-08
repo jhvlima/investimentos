@@ -179,6 +179,15 @@ def test_google_oauth_authorization_and_fail_closed(monkeypatch: pytest.MonkeyPa
     assert is_google_user_authorized() is True
     assert is_demo_mode() is False
 
+    # 6. ALLOWED_GOOGLE_EMAILS acidentalmente aninhada dentro de [auth] também funciona
+    monkeypatch.setattr(
+        st,
+        "secrets",
+        {"auth": {**_sample_google_auth_section(), "ALLOWED_GOOGLE_EMAILS": ["dono@gmail.com"]}},
+    )
+    assert is_google_user_authorized() is True
+    assert is_demo_mode() is False
+
 
 def test_apptest_google_login_sidebar_and_authorized_private_mode(
     tmp_path: Path,
