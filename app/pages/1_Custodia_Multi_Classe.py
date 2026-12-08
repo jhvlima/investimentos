@@ -177,7 +177,6 @@ with tab_b3:
                     formatters={"Valor": fmt_brl},
                 )
                 st.dataframe(styled_ap, width="stretch", hide_index=True, height=300)
-                st.caption("Gerencie aportes e saldo em conta na página **Aportes e Corretoras**.")
             else:
                 st.info("Nenhum aporte registrado.")
 

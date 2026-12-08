@@ -220,9 +220,6 @@ with tab_rf:
 # ---- ABA 3: IMPORTAR EXTRATO B3 ----
 with tab_b3:
     render_section_header("Importação Idempotente de Extratos da B3", icon="settings")
-    st.caption(
-        "Envie o arquivo `.xlsx` baixado da Área do Investidor B3 (`movimentacao-*.xlsx`). O sistema verifica duplicatas automaticamente antes de gravar."
-    )
     uploaded = st.file_uploader("Selecione o extrato B3 (.xlsx)", type=["xlsx"])
     if uploaded is not None:
         prev = preview_extrato_b3(uploaded, repo, nome_arquivo=uploaded.name)

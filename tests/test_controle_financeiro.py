@@ -65,11 +65,14 @@ def test_controle_financeiro_planejado_vs_realizado_e_patrimonio_ao_vivo(tmp_pat
     assert comp.loc["Investimentos", "diferenca"] == pytest.approx(50.0)
     assert comp.loc["Uso Livre", "realizado"] == pytest.approx(180.0)
 
-    # Auditoria de fluxo somando 2025 + 2026: recebido 3000, gastos 900, patrimônio+conta 800 -> conhecidas 1700, desconhecidas 1300
+    # Auditoria de fluxo somando 2025 (fallback 700) + 2026 (consumo Uso Livre 180; exclui Ações+Bitcoin 350):
+    # recebido 3000, gastos consumo 880, patrimônio+conta 800 -> conhecidas 1680, desconhecidas 1320
     aud = cf["auditoria"]
     assert aud["total_recebido"] == pytest.approx(3000.0)
-    assert aud["saidas_conhecidas"] == pytest.approx(1700.0)
-    assert aud["saidas_desconhecidas"] == pytest.approx(1300.0)
+    assert aud["total_gasto_registrado"] == pytest.approx(880.0)
+    assert aud["total_investido_registrado"] == pytest.approx(350.0)
+    assert aud["saidas_conhecidas"] == pytest.approx(1680.0)
+    assert aud["saidas_desconhecidas"] == pytest.approx(1320.0)
     assert "saldo_conta_corretora" in cf["patrimonio"]
 
     # Matriz mensal planejada: Jan/2026 usa renda_base 1000 * (30% Investimentos, 20% Uso Livre, 50% Grandes Objetivos)
@@ -80,3 +83,24 @@ def test_controle_financeiro_planejado_vs_realizado_e_patrimonio_ao_vivo(tmp_pat
     assert jan_p["Uso Livre"] == pytest.approx(200.0)
     assert jan_p["Grandes Objetivos"] == pytest.approx(500.0)
     assert jan_p["Total Planejado"] == pytest.approx(1000.0)
+
+    # Matriz unificada de 2026: planilha única sem colunas duplicadas (Total Categorias / Maiores Gastos removidas)
+    assert set([2025, 2026]).issubset(set(cf["anos_disponiveis"]))
+    mat_u26 = cf["matriz_unificada"].set_index("mes")
+    assert "Total Categorias" not in mat_u26.columns
+    assert "Maiores Gastos" not in mat_u26.columns
+    assert mat_u26.loc[1, "renda_real"] == pytest.approx(1000.0)
+    assert mat_u26.loc[1, "Ações"] == pytest.approx(200.0)
+    assert mat_u26.loc[1, "Bitcoin"] == pytest.approx(150.0)
+    assert mat_u26.loc[1, "Total Gastos"] == pytest.approx(530.0)
+    assert mat_u26.loc[1, "Notas / Compras"] == "livros"
+    assert mat_u26.loc[1, "Saldo"] == pytest.approx(470.0)
+
+    # Em ano só com Controle (2025), fallback usa total_recebido e Gastos Registrados / Total Gastos no Saldo
+    cf25 = analisar_controle_financeiro(repo, ano=2025)
+    mat_u25 = cf25["matriz_unificada"].set_index("mes")
+    assert mat_u25.loc[1, "renda_real"] == pytest.approx(2000.0)
+    assert mat_u25.loc[1, "Gastos Registrados"] == pytest.approx(700.0)
+    assert mat_u25.loc[1, "Total Gastos"] == pytest.approx(700.0)
+    assert mat_u25.loc[1, "Notas / Compras"] == "monitor"
+    assert mat_u25.loc[1, "Saldo"] == pytest.approx(1300.0)

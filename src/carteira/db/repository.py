@@ -512,6 +512,12 @@ class PortfolioRepository:
         with get_connection(self.db_path) as conn:
             set_metadata(conn, chave, f"{float(valor):.2f}")
 
+    def set_metadado(self, chave: str, valor: str) -> None:
+        from .connection import set_metadata
+
+        with get_connection(self.db_path) as conn:
+            set_metadata(conn, chave, str(valor))
+
     # ---- Controle Financeiro Pessoal ----
 
     def get_orcamento_metas(self, ano: int | None = None) -> pd.DataFrame:
@@ -650,6 +656,49 @@ class PortfolioRepository:
                     total_gasto = excluded.total_gasto
                 """,
                 (int(ano), int(mes), float(total_recebido), compras.strip(), float(total_gasto)),
+            )
+
+        if conn is not None:
+            _run(conn)
+            return
+        with get_connection(self.db_path) as c:
+            _run(c)
+
+    def upsert_nota_mensal(
+        self,
+        ano: int,
+        mes: int,
+        compras: str,
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
+        """Atualiza apenas a nota textual mensal (compras/eventos) sem sobrescrever valores numéricos."""
+        def _run(c: sqlite3.Connection) -> None:
+            c.execute(
+                """
+                INSERT INTO controle_resumo_mensal (ano, mes, total_recebido, compras, total_gasto)
+                VALUES (?, ?, 0.0, ?, 0.0)
+                ON CONFLICT(ano, mes) DO UPDATE SET compras = excluded.compras
+                """,
+                (int(ano), int(mes), str(compras or "").strip()),
+            )
+
+        if conn is not None:
+            _run(conn)
+            return
+        with get_connection(self.db_path) as c:
+            _run(c)
+
+    def clear_gastos_observacao_mes(
+        self,
+        ano: int,
+        mes: int,
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
+        """Limpa as observações dos gastos de um mês específico."""
+        def _run(c: sqlite3.Connection) -> None:
+            c.execute(
+                "UPDATE gastos_mensais SET observacao = '' WHERE ano = ? AND mes = ?",
+                (int(ano), int(mes)),
             )
 
         if conn is not None:

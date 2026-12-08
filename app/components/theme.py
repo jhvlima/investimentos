@@ -306,6 +306,56 @@ def apply_page_style() -> None:
             padding: 0 !important;
         }
 
+        /* Barra de fórmula estilo Google Sheets (fx) */
+        .fx-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-left: 3px solid #0D9488;
+            border-radius: 10px;
+            padding: 0.55rem 0.85rem;
+            margin: 0.35rem 0 0.55rem 0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .fx-pill {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-style: italic;
+            color: #0F766E;
+            background: rgba(13, 148, 136, 0.10);
+            border: 1px solid rgba(13, 148, 136, 0.24);
+            border-radius: 6px;
+            padding: 0.14rem 0.45rem;
+        }
+        .fx-cell-ref {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #0F172A;
+        }
+        .fx-tag {
+            font-size: 0.70rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            background: #F1F5F9;
+            border-radius: 999px;
+            padding: 0.14rem 0.55rem;
+        }
+        .fx-expr {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.84rem;
+            color: #0F172A;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 6px;
+            padding: 0.18rem 0.55rem;
+        }
+
         /* Cards KPI (st.metric): fundo branco nítido, alto contraste e altura uniforme */
         div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] > div,
         div[data-testid="stMetric"] {
@@ -571,6 +621,12 @@ def fmt_brl(val: float | None) -> str:
     return f"R$ {val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def fmt_num_br(val: float | None) -> str:
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return "—"
+    return f"{round(float(val)):,}".replace(",", ".")
+
+
 def fmt_usd(val: float | None) -> str:
     if val is None or (isinstance(val, float) and math.isnan(val)):
         return "—"
@@ -631,12 +687,51 @@ def _signal_pill_css(val: object) -> str:
     return ""
 
 
+def _is_zero_number(val: object) -> bool:
+    if val is None or isinstance(val, (bool, np.bool_)):
+        return False
+    if isinstance(val, (int, float, np.number)):
+        fval = float(val)
+        return math.isfinite(fval) and abs(fval) < 1e-9
+    return False
+
+
+def _zero_muted_css(val: object) -> str:
+    return "color: #94A3B8;" if _is_zero_number(val) else ""
+
+
+def _wrap_zero_formatter(fmt: Callable | str) -> Callable[[Any], str]:
+    def _fn(v: Any) -> str:
+        if _is_zero_number(v):
+            return "—"
+        return fmt(v) if callable(fmt) else fmt.format(v)
+
+    return _fn
+
+
+def _default_zero_dash(val: Any) -> str:
+    if _is_zero_number(val):
+        return "—"
+    try:
+        if pd.isna(val):
+            return "—"
+    except Exception:
+        pass
+    if isinstance(val, (int, np.integer)):
+        return f"{int(val)}"
+    if isinstance(val, (float, np.floating)):
+        fval = float(val)
+        return f"{int(fval)}" if fval.is_integer() else f"{fval:g}".replace(".", ",")
+    return str(val)
+
+
 def style_financial_table(
     df: pd.DataFrame,
     diverging_cols: dict[str, float | None] | None = None,
     tint_cols: dict[str, tuple[int, int, int]] | None = None,
     signal_cols: list[str] | None = None,
     formatters: dict[str, Callable | str] | None = None,
+    blank_zeros: bool = True,
 ):
     """Aplica gradiente condicional sutil nos extremos e formatação BR preservando ordenação numérica."""
     styler = df.style
@@ -669,10 +764,25 @@ def style_financial_table(
             if col in df.columns:
                 styler = styler.map(_signal_pill_css, subset=[col])
 
+    numeric_cols = [
+        c for c in df.columns
+        if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])
+    ]
+    if blank_zeros and numeric_cols:
+        styler = styler.map(_zero_muted_css, subset=numeric_cols)
+
+    final_fmts: dict[str, Callable | str] = {}
     if formatters:
-        valid_fmts = {k: v for k, v in formatters.items() if k in df.columns}
-        if valid_fmts:
-            styler = styler.format(valid_fmts, na_rep="—")
+        for k, v in formatters.items():
+            if k in df.columns:
+                final_fmts[k] = _wrap_zero_formatter(v) if blank_zeros else v
+    if blank_zeros:
+        for col in numeric_cols:
+            if col not in final_fmts:
+                final_fmts[col] = _default_zero_dash
+
+    if final_fmts:
+        styler = styler.format(final_fmts, na_rep="—")
 
     return styler
 
