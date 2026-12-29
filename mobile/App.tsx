@@ -1,8 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  BackHandler,
   Linking,
   Platform,
   Pressable,
@@ -11,139 +11,101 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import WebView, { type WebViewNavigation } from 'react-native-webview';
 
 const APP_URL =
   process.env.EXPO_PUBLIC_APP_URL || 'https://meus-investimentos.streamlit.app';
 
-function getAllowedBaseHost(url: string): string {
-  const match = /^https?:\/\/([^/:?#]+)/i.exec(url);
-  return match ? match[1].toLowerCase() : 'meus-investimentos.streamlit.app';
-}
-
-const BASE_HOST = getAllowedBaseHost(APP_URL);
-
-function shouldKeepInsideWebView(url: string): boolean {
-  if (!url) return true;
-  const lower = url.toLowerCase();
-  if (lower === 'about:blank' || lower.startsWith('data:') || lower.startsWith('blob:')) {
-    return true;
-  }
-  const match = /^https?:\/\/([^/:?#]+)/i.exec(lower);
-  if (!match) return false;
-  const host = match[1];
-  return (
-    host === BASE_HOST ||
-    host.endsWith('.streamlit.app') ||
-    host.endsWith('.streamlit.io') ||
-    host === 'accounts.google.com'
-  );
-}
-
-function PortfolioWebViewScreen() {
-  const webViewRef = useRef<WebView<{}>>(null);
-  const canGoBackRef = useRef(false);
-  const [loading, setLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+function PortfolioLauncherScreen() {
+  const [opening, setOpening] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (canGoBackRef.current && webViewRef.current) {
-        webViewRef.current.goBack();
-        return true;
-      }
-      return false;
-    });
-
-    return () => sub.remove();
-  }, []);
-
-  const handleNavigationStateChange = useCallback((navState: WebViewNavigation) => {
-    canGoBackRef.current = Boolean(navState.canGoBack);
-  }, []);
-
-  const handleShouldStartLoad = useCallback((request: { url: string }) => {
-    const url = request?.url || '';
-    if (shouldKeepInsideWebView(url)) {
-      return true;
-    }
-    Linking.openURL(url).catch(() => {});
-    return false;
-  }, []);
-
-  const handleRetry = useCallback(() => {
-    setHasError(false);
+  const openDashboard = useCallback(async () => {
     setErrorMessage('');
-    setLoading(true);
-    webViewRef.current?.reload();
+    setOpening(true);
+    try {
+      await WebBrowser.openBrowserAsync(APP_URL, {
+        toolbarColor: '#0F766E',
+        secondaryToolbarColor: '#F8FAFC',
+        controlsColor: '#FFFFFF',
+        showTitle: true,
+        enableBarCollapsing: true,
+        createTask: false,
+      });
+    } catch {
+      setErrorMessage(
+        'Não foi possível abrir o Chrome Custom Tab. Use o botão abaixo para abrir no navegador padrão.',
+      );
+    } finally {
+      setOpening(false);
+    }
   }, []);
+
+  const openExternalBrowser = useCallback(async () => {
+    setErrorMessage('');
+    try {
+      await Linking.openURL(APP_URL);
+    } catch {
+      setErrorMessage('Não foi possível abrir o navegador neste dispositivo.');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      WebBrowser.warmUpAsync().catch(() => {});
+    }
+    void openDashboard();
+
+    return () => {
+      if (Platform.OS === 'android') {
+        WebBrowser.coolDownAsync().catch(() => {});
+      }
+    };
+  }, [openDashboard]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
 
-      <View style={styles.webViewWrapper}>
-        <WebView<{}>
-          ref={webViewRef}
-          source={{ uri: APP_URL }}
-          style={styles.webView}
-          javaScriptEnabled
-          domStorageEnabled
-          sharedCookiesEnabled
-          thirdPartyCookiesEnabled
-          pullToRefreshEnabled
-          allowsBackForwardNavigationGestures
-          allowFileAccess
-          originWhitelist={['https://*', 'http://*']}
-          onNavigationStateChange={handleNavigationStateChange}
-          onShouldStartLoadWithRequest={handleShouldStartLoad}
-          onLoadStart={() => {
-            setHasError(false);
-            setLoading(true);
-          }}
-          onLoadEnd={() => setLoading(false)}
-          onError={(syntheticEvent) => {
-            const desc = syntheticEvent.nativeEvent?.description || 'Sem conexão com o servidor.';
-            setLoading(false);
-            setHasError(true);
-            setErrorMessage(desc);
-          }}
-          onHttpError={(syntheticEvent) => {
-            const status = syntheticEvent.nativeEvent?.statusCode;
-            if (status && status >= 500) {
-              setLoading(false);
-              setHasError(true);
-              setErrorMessage(`Servidor temporariamente indisponível (HTTP ${status}).`);
-            }
-          }}
-        />
-
-        {loading && !hasError ? (
-          <View style={styles.overlay} pointerEvents="none">
-            <View style={styles.loadingCard}>
-              <ActivityIndicator size="large" color="#0D9488" />
-              <Text style={styles.loadingTitle}>Carregando Portfolio Studio…</Text>
-              <Text style={styles.loadingHint}>Conectando ao dashboard e Turso Cloud</Text>
-            </View>
+      <View style={styles.content}>
+        <View style={styles.card}>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>PS</Text>
           </View>
-        ) : null}
 
-        {hasError ? (
-          <View style={styles.errorOverlay}>
-            <View style={styles.errorCard}>
-              <Text style={styles.errorTitle}>Não foi possível carregar o app</Text>
-              <Text style={styles.errorBody}>
-                {errorMessage || 'Verifique sua conexão com a internet e tente novamente.'}
-              </Text>
-              <Pressable style={styles.retryButton} onPress={handleRetry}>
-                <Text style={styles.retryLabel}>Tentar novamente</Text>
-              </Pressable>
+          <Text style={styles.title}>Portfolio Studio</Text>
+          <Text style={styles.subtitle}>
+            Seus investimentos e controle financeiro com login Google persistente
+          </Text>
+
+          {errorMessage ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
-          </View>
-        ) : null}
+          ) : null}
+
+          <Pressable
+            style={[styles.primaryButton, opening && styles.buttonDisabled]}
+            onPress={() => {
+              void openDashboard();
+            }}
+            disabled={opening}
+          >
+            {opening ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.primaryLabel}>Abrir Portfolio Studio</Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            style={styles.secondaryButton}
+            onPress={() => {
+              void openExternalBrowser();
+            }}
+          >
+            <Text style={styles.secondaryLabel}>Abrir no navegador</Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -152,7 +114,7 @@ function PortfolioWebViewScreen() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <PortfolioWebViewScreen />
+      <PortfolioLauncherScreen />
     </SafeAreaProvider>
   );
 }
@@ -162,87 +124,99 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  webViewWrapper: {
+  content: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  webView: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  loadingCard: {
-    alignItems: 'center',
-    gap: 10,
-    padding: 24,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  loadingTitle: {
-    marginTop: 4,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  loadingHint: {
-    fontSize: 13,
-    color: '#64748B',
-  },
-  errorOverlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  errorCard: {
+  card: {
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 360,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: 20,
+    padding: 28,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     alignItems: 'center',
   },
-  errorTitle: {
-    fontSize: 17,
+  badge: {
+    width: 60,
+    height: 60,
+    borderRadius: 16,
+    backgroundColor: '#0F766E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 18,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  title: {
+    fontSize: 22,
     fontWeight: '700',
     color: '#0F172A',
     marginBottom: 8,
     textAlign: 'center',
   },
-  errorBody: {
+  subtitle: {
     fontSize: 14,
+    lineHeight: 20,
     color: '#475569',
     textAlign: 'center',
-    marginBottom: 20,
-    lineHeight: 20,
+    marginBottom: 24,
   },
-  retryButton: {
-    backgroundColor: '#0D9488',
+  errorBox: {
+    width: '100%',
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  errorText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#991B1B',
+    textAlign: 'center',
+  },
+  primaryButton: {
+    width: '100%',
+    backgroundColor: '#0F766E',
+    paddingVertical: 14,
     paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+    minHeight: 48,
   },
-  retryLabel: {
+  buttonDisabled: {
+    opacity: 0.75,
+  },
+  primaryLabel: {
     color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  secondaryButton: {
+    width: '100%',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    paddingVertical: 13,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 46,
+  },
+  secondaryLabel: {
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '600',
   },

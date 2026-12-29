@@ -35,6 +35,9 @@
       "eas": {
         "projectId": "544789ff-fb23-4cc6-bd42-5f5adb104d74"
       }
-    }
+    },
+    "plugins": [
+      "expo-web-browser"
+    ]
   }
 }

@@ -1,6 +1,6 @@
-# Portfolio Studio Mobile (Expo + WebView)
+# Portfolio Studio Mobile (Expo + Chrome Custom Tabs)
 
-Wrapper React Native / Expo apontando para o dashboard publicado em `https://meus-investimentos.streamlit.app` (com suporte a cookies de sessão, gesto/botão Voltar no Android, pull-to-refresh e tela de erro offline).
+App React Native / Expo que abre o dashboard publicado em `https://meus-investimentos.streamlit.app` via **Chrome Custom Tabs (`expo-web-browser`)** — compatível com Google OAuth e mantendo o cookie persistente de 30 dias compartilhado com o Chrome do Android (algo que um `WebView` embutido bloqueia ou perde).
 
 > **Pré-requisito de Node:** Expo SDK 58 exige Node 22/24 (`nvm use 24` neste ambiente).
 
@@ -36,7 +36,7 @@ Você não precisa de Android Studio instalado nem de conta paga na Google Play.
    nvm use 24
    cd mobile
    npx eas-cli login
-   npx eas-cli build --platform android --profile preview
+   npx eas-cli build -p android --profile preview
    ```
 3. Na primeira execução, confirme a criação do projeto Expo e do Android Keystore gerenciado (pressione `y` quando perguntado).
 4. Ao terminar (~5 a 10 min na fila gratuita), o terminal exibirá um **QR code** e um **link direto** para baixar o `.apk` no celular e instalar normalmente.
