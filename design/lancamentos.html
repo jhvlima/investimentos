@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio Studio — Lançamentos &amp; Importação</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-v3">
+        <div class="brand-v3-top">
+          <div class="brand-v3-mark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M17 7h4v4"></path></svg>
+          </div>
+          <span class="brand-v3-status"><span class="brand-v3-dot"></span>Demo</span>
+        </div>
+        <p class="brand-v3-title">Portfolio <span>Studio</span></p>
+      </div>
+
+      <div class="meta-list">
+        <div class="meta-list-row">
+          <span class="meta-list-label">CDI BCB</span>
+          <span class="meta-list-val">29/12/2026</span>
+        </div>
+        <div class="meta-list-row">
+          <span class="meta-list-label">USD / BRL</span>
+          <span class="meta-list-val">R$ 5,72</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Navegação principal">
+        <a class="nav-item" href="visao-geral.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>Visão Geral</a>
+        <a class="nav-item" href="custodia.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 9h6"></path><path d="M9 13h6"></path></svg>Custódia Multi-Classe</a>
+        <a class="nav-item" href="proventos.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Proventos e Barsi</a>
+        <a class="nav-item" href="risco.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"></path><path d="M7 14l4-4 4 3 5-6"></path></svg>Risco e Encerrados</a>
+        <a class="nav-item active" href="lancamentos.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Lançamentos e Importação</a>
+        <a class="nav-item" href="aportes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Aportes e Corretoras</a>
+        <a class="nav-item" href="live-preview.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>Controle Financeiro</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-row"><span class="status-dot"></span><span>Nuvem · Turso ativo</span></div>
+        <div>Modo Demo · Dados fictícios</div>
+        <button class="btn-ghost" type="button">Recarregar dados</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-hero">
+        <div class="page-hero-left">
+          <div class="page-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+          </div>
+          <div>
+            <h1 class="page-title">Lançamentos, Importação &amp; Sync</h1>
+            <p class="page-subtitle">Cadastro manual de operações, importação idempotente de extrato B3 e sincronização Yahoo, BCB e Turso.</p>
+          </div>
+        </div>
+        <div class="page-badge"><span class="page-badge-dot"></span><span>Operações · B3 · Nuvem</span></div>
+      </header>
+
+      <div class="tabs" role="tablist">
+        <div class="tab active" role="tab">Nova Operação</div>
+        <div class="tab" role="tab">Renda Fixa</div>
+        <div class="tab" role="tab">Importar Extrato B3</div>
+        <div class="tab" role="tab">Sincronização</div>
+      </div>
+
+      <section class="panel">
+        <div class="section-hdr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+          <h2 class="section-hdr-text">Registrar Nova Operação</h2>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Data</label><input class="field-input" type="date" value="2026-12-30" /></div>
+          <div class="field"><label>Classe</label><select class="field-select"><option>Ações B3</option><option>Ações EUA</option><option>Cripto</option></select></div>
+          <div class="field"><label>Ticker</label><input class="field-input" type="text" value="ITUB4" /></div>
+          <div class="field"><label>Tipo</label><select class="field-select"><option>COMPRA</option><option>VENDA</option></select></div>
+          <div class="field"><label>Quantidade</label><input class="field-input" type="number" value="10" /></div>
+          <div class="field"><label>Preço Unitário (R$)</label><input class="field-input" type="text" value="36,80" /></div>
+        </div>
+        <button class="btn-primary" type="button">Salvar Operação</button>
+      </section>
+
+      <section class="panel">
+        <div class="section-hdr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          <h2 class="section-hdr-text">Importação Idempotente de Extrato B3 (.xlsx)</h2>
+        </div>
+        <div class="dropzone">
+          <strong>Selecione o extrato B3 (.xlsx)</strong>
+          <span>Arraste e solte o arquivo aqui ou clique para procurar</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-hdr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
+          <h2 class="section-hdr-text">Sincronização de Mercado e Turso Cloud</h2>
+        </div>
+        <div class="split-3">
+          <button class="btn-primary" type="button">Sincronizar Yahoo + BCB</button>
+          <button class="btn-secondary" type="button">Puxar do Turso (Nuvem → App)</button>
+          <button class="btn-secondary" type="button">Enviar para o Turso (App → Nuvem)</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

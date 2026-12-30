@@ -37,6 +37,7 @@ token*.json
 *.log
 .DS_Store
 Thumbs.db
+.impeccable/
 
 # Mobile (Expo / React Native)
 mobile/node_modules/

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio Studio — Controle Financeiro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-v3">
+        <div class="brand-v3-top">
+          <div class="brand-v3-mark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M17 7h4v4"></path></svg>
+          </div>
+          <span class="brand-v3-status"><span class="brand-v3-dot"></span>Demo</span>
+        </div>
+        <p class="brand-v3-title">Portfolio <span>Studio</span></p>
+      </div>
+
+      <div class="meta-list">
+        <div class="meta-list-row">
+          <span class="meta-list-label">CDI BCB</span>
+          <span class="meta-list-val">29/12/2026</span>
+        </div>
+        <div class="meta-list-row">
+          <span class="meta-list-label">USD / BRL</span>
+          <span class="meta-list-val">R$ 5,72</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Navegação principal">
+        <a class="nav-item" href="visao-geral.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>Visão Geral</a>
+        <a class="nav-item" href="custodia.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 9h6"></path><path d="M9 13h6"></path></svg>Custódia Multi-Classe</a>
+        <a class="nav-item" href="proventos.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Proventos e Barsi</a>
+        <a class="nav-item" href="risco.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"></path><path d="M7 14l4-4 4 3 5-6"></path></svg>Risco e Encerrados</a>
+        <a class="nav-item" href="lancamentos.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Lançamentos e Importação</a>
+        <a class="nav-item" href="aportes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Aportes e Corretoras</a>
+        <a class="nav-item active" href="live-preview.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>Controle Financeiro</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-row"><span class="status-dot"></span><span>Nuvem · Turso ativo</span></div>
+        <div>Modo Demo · Dados fictícios</div>
+        <button class="btn-ghost" type="button">Recarregar dados</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-hero">
+        <div class="page-hero-left">
+          <div class="page-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M16 12h.01"></path><path d="M2 10h20"></path></svg>
+          </div>
+          <div>
+            <h1 class="page-title">Controle Financeiro Pessoal</h1>
+            <p class="page-subtitle">Visão unificada do patrimônio investido, auditoria histórica (desde 2024), Planejado e planilha única de Gastos Reais.</p>
+          </div>
+        </div>
+        <div class="page-badge"><span class="page-badge-dot"></span><span>Patrimônio · Fluxo · Orçamento</span></div>
+      </header>
+
+      <section class="kpi-grid" aria-label="Indicadores principais">
+        <article class="kpi-v2">
+          <div class="kpi-v2-label">Patrimônio Total</div>
+          <div class="kpi-v2-value">R$ 48.920,00</div>
+          <div class="kpi-v2-pill">Invest.: R$ 45.420,00 + Conta</div>
+        </article>
+        <article class="kpi-v2">
+          <div class="kpi-v2-label">Total Recebido (Histórico)</div>
+          <div class="kpi-v2-value">R$ 84.500,00</div>
+          <div class="kpi-v2-pill muted">Período: 2024–2026</div>
+        </article>
+        <article class="kpi-v2">
+          <div class="kpi-v2-label">Gastos Documentados</div>
+          <div class="kpi-v2-value">R$ 31.240,00</div>
+          <div class="kpi-v2-pill muted">Período: 2024–2026</div>
+        </article>
+        <article class="kpi-v2">
+          <div class="kpi-v2-label">Saídas Conhecidas</div>
+          <div class="kpi-v2-value">R$ 80.160,00</div>
+          <div class="kpi-v2-pill">94,9% rastreado</div>
+        </article>
+        <article class="kpi-v2">
+          <div class="kpi-v2-label">Saídas Não Calculadas</div>
+          <div class="kpi-v2-value">R$ 4.340,00</div>
+          <div class="kpi-v2-pill muted">5,1% do recebido</div>
+        </article>
+      </section>
+
+      <section class="overview-split">
+        <div class="panel">
+          <div class="section-hdr">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+            <h2 class="section-hdr-text">Patrimônio por Tipo de Ativo e Contas</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th class="num">Valor</th>
+                  <th class="num">Participação</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Ações B3</td><td class="num tint-teal-2">R$ 22.840,00</td><td class="num">46,69%</td></tr>
+                <tr><td>Renda Fixa (Líquido Pós-IR)</td><td class="num tint-teal-1">R$ 12.180,00</td><td class="num">24,90%</td></tr>
+                <tr><td>Ações EUA (BRL)</td><td class="num tint-teal-1">R$ 7.420,00</td><td class="num">15,17%</td></tr>
+                <tr><td>Cripto (Líquido)</td><td class="num">R$ 2.980,00</td><td class="num">6,09%</td></tr>
+                <tr><td>Valor em Conta Corrente</td><td class="num">R$ 3.500,00</td><td class="num">7,15%</td></tr>
+                <tr class="row-total"><td>TOTAL GERAL</td><td class="num">R$ 48.920,00</td><td class="num">100,00%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-hdr">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"></path><path d="M7 16v-5"></path><path d="M12 16V8"></path><path d="M17 16v-3"></path></svg>
+            <h2 class="section-hdr-text">Auditoria de Fluxo Acumulado (Receitas vs. Saídas)</h2>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#2563EB"></span>Total Recebido</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#0D9488"></span>Patrimônio + Conta</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#D97706"></span>Gastos Doc. (Consumo)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#94A3B8"></span>Não Calculadas</span>
+          </div>
+          <div class="flow-row">
+            <div class="flow-meta"><span class="flow-label">Fluxo Acumulado</span><span class="flow-total">R$ 84.500,00</span></div>
+            <div class="flow-track"><div class="flow-seg" style="width:100%; background:#2563EB;">R$ 84.500</div></div>
+          </div>
+          <div class="flow-row">
+            <div class="flow-meta"><span class="flow-label">Composição das Saídas</span><span class="flow-total">R$ 84.500,00</span></div>
+            <div class="flow-track">
+              <div class="flow-seg" style="width:57.9%; background:#0D9488;">R$ 48.920</div>
+              <div class="flow-seg" style="width:37.0%; background:#D97706;">R$ 31.240</div>
+              <div class="flow-seg" style="width:5.1%; background:#94A3B8;"></div>
+            </div>
+            <div class="flow-ticks"><span>R$ 0</span><span>R$ 25 mil</span><span>R$ 50 mil</span><span>R$ 84,5 mil</span></div>
+          </div>
+        </div>
+      </section>
+
+      <hr class="divider" />
+
+      <div class="year-bar">
+        <label><select class="year-select" aria-label="Ano de referência"><option selected>2026</option><option>2025</option><option>2024</option></select></label>
+        <div class="year-summary">Resumo de <strong>2026</strong>: Renda Real <strong>R$ 36.200,00</strong> · Investido <strong>R$ 11.400,00</strong> · Gastos de Consumo <strong>R$ 14.320,00</strong> · Saldo <strong>R$ 10.480,00</strong>.</div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <div class="tab" role="tab">Planejado</div>
+        <div class="tab active" role="tab">Gastos Reais</div>
+        <div class="tab" role="tab">Configurar &amp; Importar</div>
+      </div>
+
+      <section class="panel">
+        <div class="section-hdr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path></svg>
+          <h2 class="section-hdr-text">Planilha Única de Gastos Reais (2026)</h2>
+        </div>
+
+        <div class="fx-bar">
+          <span class="fx-pill">fx</span>
+          <span class="fx-cell-ref">Julho/2026 · Grandes Objetivos</span>
+          <span class="fx-tag">Fórmula</span>
+          <span class="fx-expr">= 400 + 3200 → R$ 3.600,00</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th class="num">Renda Real</th>
+                <th class="num">Ações</th>
+                <th class="num">Educação</th>
+                <th class="num">Grandes Objetivos</th>
+                <th class="num">Uso Livre</th>
+                <th class="num">Viagem</th>
+                <th class="num">Total Gastos</th>
+                <th>Notas / Compras</th>
+                <th class="num">Saldo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Janeiro</td><td class="num">2.800</td><td class="num">900</td><td class="num">240</td><td class="num zero">—</td><td class="num">310</td><td class="num zero">—</td><td class="num tint-amber-1">1.450</td><td class="note-cell">livros técnicos</td><td class="num saldo-pos">1.350</td></tr>
+              <tr><td>Fevereiro</td><td class="num">2.800</td><td class="num">850</td><td class="num">180</td><td class="num zero">—</td><td class="num">260</td><td class="num zero">—</td><td class="num tint-amber-1">1.290</td><td class="note-cell zero">—</td><td class="num saldo-pos">1.510</td></tr>
+              <tr><td>Junho</td><td class="num">3.600</td><td class="num">1.200</td><td class="num zero">—</td><td class="num">400</td><td class="num">290</td><td class="num zero">—</td><td class="num tint-amber-1">1.890</td><td class="note-cell">bônus semestral</td><td class="num saldo-pos">1.710</td></tr>
+              <tr><td>Julho</td><td class="num">3.600</td><td class="num">1.000</td><td class="num zero">—</td><td class="num cell-selected">3.600</td><td class="num">220</td><td class="num zero">—</td><td class="num tint-amber-3">4.820</td><td class="note-cell">upgrade estação</td><td class="num saldo-neg">-1.220</td></tr>
+              <tr><td>Agosto</td><td class="num">3.200</td><td class="num">600</td><td class="num zero">—</td><td class="num">400</td><td class="num">190</td><td class="num">1.200</td><td class="num tint-amber-2">2.390</td><td class="note-cell">viagem fim de semana</td><td class="num saldo-pos">810</td></tr>
+              <tr><td>Dezembro</td><td class="num">4.200</td><td class="num">1.100</td><td class="num">150</td><td class="num">400</td><td class="num">480</td><td class="num zero">—</td><td class="num tint-amber-2">2.130</td><td class="note-cell">roupas, presentes</td><td class="num saldo-pos">2.070</td></tr>
+              <tr class="row-total"><td>TOTAL</td><td class="num">20.200</td><td class="num">5.650</td><td class="num">570</td><td class="num">4.800</td><td class="num">1.750</td><td class="num">1.200</td><td class="num">13.970</td><td class="note-cell zero">—</td><td class="num">6.230</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
