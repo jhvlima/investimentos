@@ -22,10 +22,10 @@ from app.components.theme import (  # noqa: E402
     fmt_brl,
     fmt_pct,
     get_repo,
+    render_class_summary_table,
     render_page_header,
     render_section_header,
     render_sidebar_brand,
-    style_financial_table,
     style_plotly,
 )
 from carteira.db import PortfolioRepository  # noqa: E402
@@ -276,42 +276,9 @@ with col_a2:
         )
         st.plotly_chart(_format_donut(fig_set), width="stretch")
 
-# Tabela consolidada com gradiente sutil nos extremos
-render_section_header("Resumo Consolidado por Classe", icon="custody")
-tbl = classes[
-    ["classe", "valor_atual", "peso", "custo_aberto", "lucro_aberto", "lucro_realizado_e_proventos", "lucro_total", "rentabilidade_aberta"]
-].rename(
-    columns={
-        "classe": "Classe",
-        "valor_atual": "Valor Atual",
-        "peso": "Peso",
-        "custo_aberto": "Custo Aberto",
-        "lucro_aberto": "Lucro Aberto",
-        "lucro_realizado_e_proventos": "Realizado + Proventos",
-        "lucro_total": "Lucro Total",
-        "rentabilidade_aberta": "Rent. Aberta",
-    }
-)
-styled_tbl = style_financial_table(
-    tbl,
-    diverging_cols={
-        "Lucro Aberto": None,
-        "Realizado + Proventos": None,
-        "Lucro Total": None,
-        "Rent. Aberta": 0.40,
-    },
-    tint_cols={"Valor Atual": (13, 148, 136)},
-    formatters={
-        "Valor Atual": fmt_brl,
-        "Peso": fmt_pct,
-        "Custo Aberto": fmt_brl,
-        "Lucro Aberto": fmt_brl,
-        "Realizado + Proventos": fmt_brl,
-        "Lucro Total": fmt_brl,
-        "Rent. Aberta": lambda v: fmt_pct(v, signed=True),
-    },
-)
-st.dataframe(styled_tbl, width="stretch", hide_index=True)
+# Tabela consolidada unificada com barra de peso por classe
+if not classes.empty:
+    render_class_summary_table(classes)
 
 with st.expander("Metodologia de cálculo e conciliação contábil", icon=":material/verified:"):
     st.markdown(

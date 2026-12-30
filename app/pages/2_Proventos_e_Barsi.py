@@ -22,6 +22,7 @@ from app.components.theme import (  # noqa: E402
     fmt_brl,
     fmt_pct,
     get_repo,
+    render_barsi_ruler,
     render_page_header,
     render_section_header,
     render_sidebar_brand,
@@ -185,6 +186,8 @@ if not barsi.empty:
         b_vis = b_vis[b_vis["status"] != "ENCERRADA"]
 
     if not b_vis.empty:
+        render_barsi_ruler(b_vis, yield_pct=yield_pct, anos_dpa=anos_dpa)
+
         b_ord = b_vis.sort_values("margem_seguranca", ascending=True)
         cores = ["rgba(16, 185, 129, 0.82)" if m >= 0 else "rgba(239, 68, 68, 0.78)" for m in b_ord["margem_seguranca"]]
         fig_barsi = go.Figure()
@@ -206,39 +209,40 @@ if not barsi.empty:
         )
         st.plotly_chart(style_plotly(fig_barsi, height=max(310, 42 * len(b_ord)), legend_top=False), width="stretch")
 
-        col_dpa_m = f"DPA Mercado ({anos_dpa}a)"
-        col_dpa_p = f"DPA Pessoal ({anos_dpa}a)"
-        col_teto = f"Preço-Teto ({yield_pct:.1f}%)"
-        disp_b = pd.DataFrame(
-            {
-                "Ticker": b_vis["ticker"],
-                "Empresa": b_vis["nome"],
-                "Setor": b_vis["setor"],
-                "BESST": b_vis["besst"].map(lambda x: "BESST" if x else "—"),
-                "Status": b_vis["status"],
-                col_dpa_m: b_vis["dpa_mercado_5a"],
-                col_dpa_p: b_vis["dpa_pessoal_5a"],
-                col_teto: b_vis["preco_teto"],
-                "Cotação Atual": b_vis["cotacao_atual"],
-                "Margem": b_vis["margem_seguranca"],
-                "DY 12m Mercado": b_vis["dy_12m_mercado"],
-                "Sinal": b_vis["abaixo_teto"].map(lambda ok: "▲ Abaixo do teto" if ok else "▼ Acima do teto"),
-            }
-        )
-        styled_b = style_financial_table(
-            disp_b,
-            diverging_cols={"Margem": 0.65},
-            tint_cols={"DY 12m Mercado": (46, 160, 107)},
-            signal_cols=["BESST", "Sinal"],
-            formatters={
-                col_dpa_m: fmt_brl,
-                col_dpa_p: fmt_brl,
-                col_teto: fmt_brl,
-                "Cotação Atual": fmt_brl,
-                "Margem": lambda v: fmt_pct(v, signed=True),
-                "DY 12m Mercado": fmt_pct,
-            },
-        )
-        st.dataframe(styled_b, width="stretch", hide_index=True)
+        with st.expander("Tabela detalhada (DPA Pessoal vs. Mercado)", icon=":material/table_view:"):
+            col_dpa_m = f"DPA Mercado ({anos_dpa}a)"
+            col_dpa_p = f"DPA Pessoal ({anos_dpa}a)"
+            col_teto = f"Preço-Teto ({yield_pct:.1f}%)"
+            disp_b = pd.DataFrame(
+                {
+                    "Ticker": b_vis["ticker"],
+                    "Empresa": b_vis["nome"],
+                    "Setor": b_vis["setor"],
+                    "BESST": b_vis["besst"].map(lambda x: "BESST" if x else "—"),
+                    "Status": b_vis["status"],
+                    col_dpa_m: b_vis["dpa_mercado_5a"],
+                    col_dpa_p: b_vis["dpa_pessoal_5a"],
+                    col_teto: b_vis["preco_teto"],
+                    "Cotação Atual": b_vis["cotacao_atual"],
+                    "Margem": b_vis["margem_seguranca"],
+                    "DY 12m Mercado": b_vis["dy_12m_mercado"],
+                    "Sinal": b_vis["abaixo_teto"].map(lambda ok: "▲ Abaixo do teto" if ok else "▼ Acima do teto"),
+                }
+            )
+            styled_b = style_financial_table(
+                disp_b,
+                diverging_cols={"Margem": 0.65},
+                tint_cols={"DY 12m Mercado": (46, 160, 107)},
+                signal_cols=["BESST", "Sinal"],
+                formatters={
+                    col_dpa_m: fmt_brl,
+                    col_dpa_p: fmt_brl,
+                    col_teto: fmt_brl,
+                    "Cotação Atual": fmt_brl,
+                    "Margem": lambda v: fmt_pct(v, signed=True),
+                    "DY 12m Mercado": fmt_pct,
+                },
+            )
+            st.dataframe(styled_b, width="stretch", hide_index=True)
     else:
         st.info("Nenhum ativo corresponde aos filtros selecionados.")

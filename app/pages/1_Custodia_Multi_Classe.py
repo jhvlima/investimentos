@@ -25,6 +25,7 @@ from app.components.theme import (  # noqa: E402
     fmt_pct,
     fmt_usd,
     get_repo,
+    render_b3_positions_table,
     render_page_header,
     render_section_header,
     render_sidebar_brand,
@@ -98,55 +99,58 @@ with tab_b3:
         mostrar_todas = st.checkbox("Mostrar posições encerradas e watchlist", value=True)
         vis = b3 if mostrar_todas else abertas
 
-        disp_num = pd.DataFrame(
-            {
-                "Empresa": vis["nome"],
-                "Sigla": vis["ticker"],
-                "Setor": vis["setor"],
-                "Preço Médio": vis["preco_medio"],
-                "Qntd.": vis["quantidade"],
-                "Custo Aberto": vis["custo_atual"],
-                "Cotação Atual": vis["cotacao_atual"],
-                "Valor Atual": vis["valor_atual"],
-                "Peso": vis["peso_carteira"],
-                "Rent. Preço": vis["rentabilidade_preco"],
-                "Lucro Não Realizado": vis["lucro_nao_realizado"],
-                "Lucro Realizado": vis["lucro_realizado"],
-                "Proventos": vis["proventos_recebidos"],
-                "Lucro Total": vis["lucro_total"],
-                "Rent. Real": vis["rentabilidade_total"],
-            }
-        )
-        styled_b3 = style_financial_table(
-            disp_num,
-            diverging_cols={
-                "Rent. Preço": 0.45,
-                "Lucro Não Realizado": 160.0,
-                "Lucro Realizado": None,
-                "Lucro Total": 350.0,
-                "Rent. Real": 0.65,
-            },
-            tint_cols={
-                "Custo Aberto": (46, 160, 107),
-                "Valor Atual": (46, 160, 107),
-                "Proventos": (13, 148, 136),
-            },
-            formatters={
-                "Preço Médio": fmt_brl,
-                "Qntd.": lambda x: f"{x:,.0f}",
-                "Custo Aberto": fmt_brl,
-                "Cotação Atual": fmt_brl,
-                "Valor Atual": fmt_brl,
-                "Peso": fmt_pct,
-                "Rent. Preço": lambda v: fmt_pct(v, signed=True),
-                "Lucro Não Realizado": fmt_brl,
-                "Lucro Realizado": fmt_brl,
-                "Proventos": fmt_brl,
-                "Lucro Total": fmt_brl,
-                "Rent. Real": lambda v: fmt_pct(v, signed=True),
-            },
-        )
-        st.dataframe(styled_b3, width="stretch", hide_index=True)
+        render_b3_positions_table(vis)
+
+        with st.expander("Tabela completa (Realizado, Proventos e Rent. Real)", icon=":material/table_view:"):
+            disp_num = pd.DataFrame(
+                {
+                    "Empresa": vis["nome"],
+                    "Sigla": vis["ticker"],
+                    "Setor": vis["setor"],
+                    "Preço Médio": vis["preco_medio"],
+                    "Qntd.": vis["quantidade"],
+                    "Custo Aberto": vis["custo_atual"],
+                    "Cotação Atual": vis["cotacao_atual"],
+                    "Valor Atual": vis["valor_atual"],
+                    "Peso": vis["peso_carteira"],
+                    "Rent. Preço": vis["rentabilidade_preco"],
+                    "Lucro Não Realizado": vis["lucro_nao_realizado"],
+                    "Lucro Realizado": vis["lucro_realizado"],
+                    "Proventos": vis["proventos_recebidos"],
+                    "Lucro Total": vis["lucro_total"],
+                    "Rent. Real": vis["rentabilidade_total"],
+                }
+            )
+            styled_b3 = style_financial_table(
+                disp_num,
+                diverging_cols={
+                    "Rent. Preço": 0.45,
+                    "Lucro Não Realizado": 160.0,
+                    "Lucro Realizado": None,
+                    "Lucro Total": 350.0,
+                    "Rent. Real": 0.65,
+                },
+                tint_cols={
+                    "Custo Aberto": (46, 160, 107),
+                    "Valor Atual": (46, 160, 107),
+                    "Proventos": (13, 148, 136),
+                },
+                formatters={
+                    "Preço Médio": fmt_brl,
+                    "Qntd.": lambda x: f"{x:,.0f}",
+                    "Custo Aberto": fmt_brl,
+                    "Cotação Atual": fmt_brl,
+                    "Valor Atual": fmt_brl,
+                    "Peso": fmt_pct,
+                    "Rent. Preço": lambda v: fmt_pct(v, signed=True),
+                    "Lucro Não Realizado": fmt_brl,
+                    "Lucro Realizado": fmt_brl,
+                    "Proventos": fmt_brl,
+                    "Lucro Total": fmt_brl,
+                    "Rent. Real": lambda v: fmt_pct(v, signed=True),
+                },
+            )
+            st.dataframe(styled_b3, width="stretch", hide_index=True)
 
         c_g1, c_g2 = st.columns([2, 1])
         with c_g1:

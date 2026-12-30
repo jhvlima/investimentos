@@ -20,10 +20,11 @@ from app.components.theme import (  # noqa: E402
     fmt_brl,
     fmt_pct,
     get_repo,
+    render_closed_positions_table,
     render_page_header,
+    render_risk_metrics_table,
     render_section_header,
     render_sidebar_brand,
-    style_financial_table,
     style_plotly,
 )
 from carteira.engine import (  # noqa: E402
@@ -64,7 +65,14 @@ with c_f1:
         default=[],
     )
 with c_f2:
-    janela_lbl = st.selectbox("Janela histórica", ["1 ano", "3 anos", "5 anos", "Máx"], index=2)
+    janela_lbl = (
+        st.segmented_control(
+            "Janela histórica",
+            options=["1 ano", "3 anos", "5 anos", "Máx"],
+            default="5 anos",
+        )
+        or "5 anos"
+    )
     janela_map = {"1 ano": 1, "3 anos": 3, "5 anos": 5, "Máx": None}
 
 risco = calcular_metricas_risco(repo, ativos_excluidos=excluidos, anos_janela=janela_map[janela_lbl])
@@ -104,38 +112,7 @@ if risco and not risco["resumo"].empty:
             )
             st.plotly_chart(style_plotly(fig_corr, height=380, legend_top=False), width="stretch")
 
-    render_section_header("Indicadores de Risco e Retorno por Ativo", icon="bars")
-    disp_r = pd.DataFrame(
-        {
-            "Ticker": resumo["ticker"],
-            "Pregões": resumo["pregoes"],
-            "Retorno Anual": resumo["retorno_anualizado"],
-            "Volatilidade Anual": resumo["volatilidade_anual"],
-            "Sharpe": resumo["sharpe"],
-            "Max Drawdown": resumo["max_drawdown"],
-            "Drawdown Atual": resumo["drawdown_atual"],
-            "Retorno na Janela": resumo["retorno_acumulado_janela"],
-        }
-    )
-    styled_r = style_financial_table(
-        disp_r,
-        diverging_cols={
-            "Retorno Anual": 0.45,
-            "Sharpe": 1.2,
-            "Max Drawdown": 0.65,
-            "Drawdown Atual": 0.45,
-            "Retorno na Janela": 1.5,
-        },
-        formatters={
-            "Retorno Anual": lambda v: fmt_pct(v, signed=True),
-            "Volatilidade Anual": fmt_pct,
-            "Sharpe": lambda v: f"{v:.2f}",
-            "Max Drawdown": lambda v: fmt_pct(v, signed=True),
-            "Drawdown Atual": lambda v: fmt_pct(v, signed=True),
-            "Retorno na Janela": lambda v: fmt_pct(v, signed=True),
-        },
-    )
-    st.dataframe(styled_r, width="stretch", hide_index=True)
+    render_risk_metrics_table(resumo, janela_lbl=janela_lbl)
 
     col_d1, col_d2 = st.columns(2)
     dd_df = risco["drawdowns"]
@@ -182,7 +159,8 @@ enc = analisar_posicoes_encerradas(repo)
 if not enc["detalhes"]:
     st.info("Nenhuma posição encerrada registrada até o momento.")
 else:
-    tk_enc = st.selectbox("Selecione o ativo encerrado", options=list(enc["detalhes"].keys()))
+    render_closed_positions_table(enc["detalhes"])
+    tk_enc = st.selectbox("Auditar ciclo completo do ativo", options=list(enc["detalhes"].keys()))
     info = enc["detalhes"][tk_enc]
     rs = info["resumo"]
 

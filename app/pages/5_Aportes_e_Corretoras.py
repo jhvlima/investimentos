@@ -20,10 +20,12 @@ from app.components.theme import (  # noqa: E402
     PALETTE,
     apply_page_style,
     fmt_brl,
+    fmt_classe,
     fmt_pct,
     fmt_usd,
     get_repo,
     push_cloud_if_configured,
+    render_aportes_timeline,
     render_page_header,
     render_section_header,
     render_sidebar_brand,
@@ -80,14 +82,19 @@ st.divider()
 col_tab, col_chart = st.columns([1.15, 1.35])
 
 with col_tab:
-    render_section_header("Histórico de Aportes", icon="custody")
     corretoras_unicas = sorted(
         {c for c in (aportes["corretora"].tolist() if not aportes.empty else []) if c}
     )
-    filtro_corr = st.selectbox(
-        "Filtrar por Corretora",
-        options=["Todas"] + corretoras_unicas,
-        index=(corretoras_unicas.index("Rico") + 1) if "Rico" in corretoras_unicas else 0,
+    opcoes_corr = ["Todas"] + corretoras_unicas
+    default_corr = "Rico" if "Rico" in corretoras_unicas else "Todas"
+    filtro_corr = (
+        st.pills(
+            "Filtrar por Corretora",
+            options=opcoes_corr,
+            default=default_corr,
+            label_visibility="collapsed",
+        )
+        or "Todas"
     )
 
     if aportes.empty:
@@ -97,52 +104,10 @@ with col_tab:
             render_inline_aportes_table(repo, pd.DataFrame(), filtro_corr="Todas", key="inline_aportes")
     else:
         ap_vis = aportes if filtro_corr == "Todas" else aportes[aportes["corretora"] == filtro_corr]
-        if is_demo_mode():
-            soma_vis = float(ap_vis["valor_brl"].sum())
-            soma_usd = float(ap_vis["valor_usd"].fillna(0.0).sum())
-
-            disp_ap = pd.DataFrame(
-                {
-                    "ID": ap_vis["id"].astype(str),
-                    "Data": ap_vis["data"].dt.strftime("%d/%m/%Y"),
-                    "Corretora": ap_vis["corretora"],
-                    "Classe": ap_vis["classe"],
-                    "Valor (R$)": ap_vis["valor_brl"],
-                    "Valor (US$)": ap_vis["valor_usd"],
-                    "VET": ap_vis["cambio_vet"],
-                }
-            )
-            linha_total = pd.DataFrame(
-                [
-                    {
-                        "ID": "—",
-                        "Data": "TOTAL",
-                        "Corretora": filtro_corr,
-                        "Classe": f"{len(ap_vis)} aportes",
-                        "Valor (R$)": soma_vis,
-                        "Valor (US$)": soma_usd if soma_usd > 0 else None,
-                        "VET": None,
-                    }
-                ]
-            )
-            disp_final = pd.concat([disp_ap, linha_total], ignore_index=True)
-
-            cols_show = ["ID", "Data", "Corretora", "Classe", "Valor (R$)"]
-            if soma_usd > 0:
-                cols_show += ["Valor (US$)", "VET"]
-
-            styled_ap = style_financial_table(
-                disp_final[cols_show],
-                tint_cols={"Valor (R$)": (46, 160, 107)},
-                formatters={
-                    "Valor (R$)": fmt_brl,
-                    "Valor (US$)": fmt_usd,
-                    "VET": lambda x: f"R$ {x:.4f}" if pd.notna(x) else "—",
-                },
-            )
-            st.dataframe(styled_ap, width="stretch", hide_index=True)
-        else:
-            render_inline_aportes_table(repo, ap_vis, filtro_corr=filtro_corr, key="inline_aportes")
+        render_aportes_timeline(ap_vis, filtro_corr=filtro_corr)
+        if not is_demo_mode():
+            with st.expander("Editar ou adicionar aportes na grade", icon=":material/edit:"):
+                render_inline_aportes_table(repo, ap_vis, filtro_corr=filtro_corr, key="inline_aportes")
 
 with col_chart:
     render_section_header("Aportes Acumulados vs. Patrimônio (B3)", icon="risk")
@@ -182,6 +147,7 @@ with col_chart:
             .agg(aportes=("id", "count"), total_brl=("valor_brl", "sum"), total_usd=("valor_usd", "sum"))
             .sort_values("total_brl", ascending=False)
         )
+        res_corr["classe"] = res_corr["classe"].map(fmt_classe)
         res_corr = res_corr.rename(
             columns={
                 "corretora": "Corretora",

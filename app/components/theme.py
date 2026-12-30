@@ -134,10 +134,10 @@ def apply_page_style() -> None:
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 
         html, body, [class*="css"] {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }
         header[data-testid="stHeader"] {
             background: rgba(248, 250, 252, 0.88);
@@ -161,59 +161,88 @@ def apply_page_style() -> None:
             }
         }
 
-        /* Sidebar refinada */
+        /* Sidebar refinada (.brand-v3 + .meta-list) */
         section[data-testid="stSidebar"] {
             border-right: 1px solid rgba(15, 23, 42, 0.08);
         }
-        .brand-card {
+        .brand-v3 {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 0.25rem 0.1rem 0.9rem 0.1rem;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            margin-bottom: 0.85rem;
+        }
+        .brand-v3-top {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 0.45rem 0.2rem 0.9rem 0.2rem;
-            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-            margin-bottom: 0.9rem;
+            justify-content: space-between;
         }
-        .brand-icon {
-            width: 36px;
-            height: 36px;
+        .brand-v3-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #0F766E;
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             flex-shrink: 0;
         }
-        .brand-title {
-            font-size: 1.02rem;
+        .brand-v3-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .brand-v3-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10B981;
+            display: inline-block;
+        }
+        .brand-v3-title {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 1.22rem;
             font-weight: 700;
-            letter-spacing: -0.02em;
-            line-height: 1.15;
-            margin: 0;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            color: #0F172A;
         }
-        .brand-sub {
-            font-size: 0.74rem;
-            color: #64748B;
-            margin: 2px 0 0 0;
+        .brand-v3-title span {
+            color: #0F766E;
         }
-        .sidebar-meta-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
+        .meta-list {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0.35rem 0 1rem 0;
+        }
+        .meta-list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             gap: 8px;
-            margin: 0.5rem 0 1rem 0;
+            padding: 7px 11px;
         }
-        .sidebar-meta-item {
-            background: rgba(15, 118, 110, 0.05);
-            border: 1px solid rgba(15, 118, 110, 0.14);
-            border-radius: 8px;
-            padding: 0.45rem 0.6rem;
+        .meta-list-row + .meta-list-row {
+            border-top: 1px solid #E2E8F0;
         }
-        .sidebar-meta-label {
-            font-size: 0.66rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #64748B;
+        .meta-list-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #475569;
+        }
+        .meta-list-val {
+            font-size: 0.8125rem;
             font-weight: 600;
-        }
-        .sidebar-meta-val {
-            font-size: 0.82rem;
-            font-weight: 600;
+            color: #0F172A;
             font-variant-numeric: tabular-nums;
-            margin-top: 2px;
         }
 
         /* Cabeçalho de página moderno */
@@ -258,7 +287,7 @@ def apply_page_style() -> None:
         }
         .page-subtitle {
             font-size: 0.88rem;
-            color: #64748B;
+            color: #475569;
             line-height: 1.35;
             margin: 3px 0 0 0 !important;
             padding: 0 !important;
@@ -328,7 +357,7 @@ def apply_page_style() -> None:
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         }
         .fx-pill {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.78rem;
             font-weight: 700;
             font-style: italic;
@@ -354,7 +383,7 @@ def apply_page_style() -> None:
             padding: 0.14rem 0.55rem;
         }
         .fx-expr {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.84rem;
             color: #0F172A;
             background: #F8FAFC;
@@ -363,47 +392,542 @@ def apply_page_style() -> None:
             padding: 0.18rem 0.55rem;
         }
 
-        /* Cards KPI (st.metric): fundo branco nítido, alto contraste e altura uniforme */
+        /* Cards KPI (st.metric): estilo .kpi-v2 suave e uniforme */
         div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] > div,
         div[data-testid="stMetric"] {
             height: 100%;
         }
         div[data-testid="stMetric"] {
-            background: #FFFFFF !important;
-            border: 1px solid #E2E8F0 !important;
-            border-top: 3px solid #0D9488 !important;
+            background: rgba(13, 148, 136, 0.07) !important;
+            border: 1px solid rgba(13, 148, 136, 0.22) !important;
             border-radius: 12px;
-            padding: 0.9rem 1.05rem;
-            min-height: 118px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            padding: 0.95rem 1.05rem;
+            min-height: 112px;
+            box-shadow: none !important;
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
+            justify-content: space-between;
+            gap: 6px;
         }
         div[data-testid="stMetric"] label[data-testid="stMetricLabel"] {
-            font-size: 0.72rem;
+            font-size: 0.76rem;
             font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #475569 !important;
+            text-transform: none;
+            letter-spacing: 0.01em;
+            color: #0F766E !important;
         }
         div[data-testid="stMetric"] label[data-testid="stMetricLabel"] p {
-            color: #475569 !important;
-            font-size: 0.72rem;
+            color: #0F766E !important;
+            font-size: 0.76rem;
             font-weight: 600;
         }
         div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
-            font-size: 1.45rem;
+            font-size: 1.48rem;
             font-weight: 700;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.03em;
             color: #0F172A !important;
             font-variant-numeric: tabular-nums;
+            line-height: 1.15;
             margin-top: 2px;
         }
         div[data-testid="stMetric"] div[data-testid="stMetricDelta"] {
             margin-top: 4px;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            background: rgba(255, 255, 255, 0.80);
+            border-radius: 999px;
+            padding: 2px 9px;
+            width: fit-content;
+            max-width: 100%;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Painéis de tabela unificados (.tbl-bar-panel) */
+        .tbl-bar-panel {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            margin: 0.45rem 0 1.25rem 0;
+        }
+        .tbl-bar-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: rgba(13, 148, 136, 0.06);
+            border-bottom: 1px solid #E2E8F0;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .tbl-bar-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tbl-bar-title-wrap svg {
+            width: 17px;
+            height: 17px;
+            color: #0F766E;
+            flex-shrink: 0;
+        }
+        .tbl-bar-title {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #0F172A;
+            letter-spacing: -0.01em;
+        }
+        .tbl-bar-meta {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #0F766E;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .tbl-bar-scroll {
+            overflow-x: auto;
+        }
+        table.tbl-bar {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
+            margin: 0;
+        }
+        .tbl-bar thead th {
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: 0;
+            color: #475569;
+            background: #FFFFFF;
+            padding: 12px 16px 8px 16px;
+            border: none;
+            border-bottom: 1px solid #E2E8F0;
+            white-space: nowrap;
+        }
+        .tbl-bar thead th.num,
+        .tbl-bar tbody td.num {
+            text-align: right;
+        }
+        .tbl-bar tbody td {
+            padding: 12px 16px;
+            border: none;
+            border-bottom: 1px solid #F1F5F9;
+            color: #0F172A;
+            vertical-align: middle;
+            white-space: nowrap;
+            background: #FFFFFF;
+        }
+        .tbl-bar tbody tr:hover td {
+            background: #F8FAFC;
+        }
+        .tbl-bar tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .tbl-bar tbody tr.tbl-bar-total td {
+            background: #F8FAFC;
+            border-top: 1px solid #CBD5E1;
+            border-bottom: none;
+            font-weight: 700;
+        }
+        .tbl-bar .cls-name {
+            font-weight: 600;
+            color: #0F172A;
+        }
+        .weight-cell {
+            min-width: 120px;
+        }
+        .weight-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .weight-pct {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #334155;
+        }
+        .weight-track {
+            width: 100%;
+            height: 6px;
+            background: #F1F5F9;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .weight-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+        .weight-fill.teal {
+            background: #0D9488;
+        }
+        .asset-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .asset-ticker {
+            font-weight: 700;
+            color: #0F172A;
+            font-size: 0.88rem;
+        }
+        .asset-sector {
+            font-size: 0.75rem;
+            color: #475569;
+        }
+        .pm-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+        .pm-main {
+            font-weight: 600;
+            color: #0F172A;
+        }
+        .pm-sub {
+            font-size: 0.75rem;
+            color: #475569;
+        }
+        .res-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+        .res-pos {
+            font-weight: 700;
+            color: #047857;
+            font-size: 0.85rem;
+        }
+        .res-neg {
+            font-weight: 700;
+            color: #B91C1C;
+            font-size: 0.85rem;
+        }
+        .res-sub {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .txt-pos {
+            color: #047857;
+            font-weight: 600;
+        }
+        .txt-neg {
+            color: #B91C1C;
+            font-weight: 600;
+        }
+        .dd-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .dd-track {
+            width: 64px;
+            height: 6px;
+            background: #F1F5F9;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .dd-fill {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: #DC2626;
+            margin-left: auto;
+        }
+
+        /* Régua de Preço-Teto Barsi (.ruler-panel) */
+        .ruler-panel {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            margin: 0.5rem 0 1.25rem 0;
+        }
+        .ruler-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid #E2E8F0;
+            flex-wrap: wrap;
+        }
+        .ruler-hdr-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ruler-hdr-left svg {
+            width: 17px;
+            height: 17px;
+            color: #0F766E;
+            flex-shrink: 0;
+        }
+        .ruler-title {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #0F172A;
+        }
+        .ruler-legend {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.75rem;
+            color: #475569;
+        }
+        .rl-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .rl-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #0D9488;
+            display: inline-block;
+        }
+        .rl-line {
+            width: 2px;
+            height: 12px;
+            background: #0F172A;
+            display: inline-block;
+        }
+        .ruler-row {
+            display: grid;
+            grid-template-columns: minmax(150px, 1fr) minmax(220px, 2.2fr) minmax(130px, 0.9fr) auto;
+            align-items: center;
+            gap: 20px;
+            padding: 14px 6px;
+            border-bottom: 1px solid #F1F5F9;
+            font-variant-numeric: tabular-nums;
+        }
+        .ruler-row:last-child {
+            border-bottom: none;
+        }
+        .r-ticker {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: #0F172A;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .r-besst {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #0F766E;
+            background: rgba(13, 148, 136, 0.10);
+            border-radius: 999px;
+            padding: 1px 7px;
+        }
+        .r-sub {
+            font-size: 0.75rem;
+            color: #475569;
+            margin-top: 2px;
+        }
+        .r-track-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .r-track {
+            position: relative;
+            height: 8px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(13, 148, 136, 0.16) 0%, rgba(13, 148, 136, 0.16) 75%, rgba(220, 38, 38, 0.14) 75%, rgba(220, 38, 38, 0.14) 100%);
+        }
+        .r-ceiling {
+            position: absolute;
+            left: 75%;
+            top: -5px;
+            bottom: -5px;
+            width: 2px;
+            background: #0F172A;
+            border-radius: 1px;
+        }
+        .r-marker {
+            position: absolute;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #0D9488;
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+            transform: translate(-50%, -50%);
+        }
+        .r-marker.neg {
+            background: #DC2626;
+        }
+        .r-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #475569;
+        }
+        .r-nums {
+            text-align: right;
+        }
+        .r-margin {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #047857;
+        }
+        .r-margin.neg {
+            color: #B91C1C;
+        }
+        .r-pill-buy, .r-pill-wait {
+            min-width: 82px;
+            justify-content: center;
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .r-pill-buy {
+            background: rgba(13, 148, 136, 0.12);
+            color: #0F766E;
+        }
+        .r-pill-wait {
+            background: #F1F5F9;
+            color: #475569;
+        }
+        @media (max-width: 860px) {
+            .ruler-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+        }
+
+        /* Linha do tempo de aportes (.ap-tl-panel) */
+        .ap-tl-panel {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            margin: 0.35rem 0 1rem 0;
+        }
+        .ap-tl-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .ap-tl-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ap-tl-title-wrap svg {
+            width: 17px;
+            height: 17px;
+            color: #0F766E;
+            flex-shrink: 0;
+        }
+        .ap-tl-title {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #0F172A;
+        }
+        .ap-tl-count {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .ap-tl-list {
+            display: flex;
+            flex-direction: column;
+            border-left: 2px solid #E2E8F0;
+            margin-left: 6px;
+            padding-left: 16px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .ap-tl-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid #F1F5F9;
+            font-variant-numeric: tabular-nums;
+        }
+        .ap-tl-item:last-child {
+            border-bottom: none;
+        }
+        .ap-tl-item::before {
+            content: "";
+            position: absolute;
+            left: -21px;
+            top: 50%;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #0D9488;
+            border: 2px solid #FFFFFF;
+            transform: translateY(-50%);
+        }
+        .ap-tl-date {
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: #0F172A;
+        }
+        .ap-tl-sub {
+            font-size: 0.75rem;
+            color: #475569;
+            margin-top: 2px;
+        }
+        .ap-tl-val {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #0F172A;
+            white-space: nowrap;
+        }
+        .ap-tl-foot {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+        .ap-tl-foot-lbl {
+            font-size: 0.78rem;
+            color: #475569;
+            font-weight: 600;
+        }
+        .ap-tl-foot-val {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: #0F766E;
         }
 
         /* Abas (st.tabs) com visual limpo */
@@ -459,46 +983,45 @@ def render_section_header(title: str, icon: str = "bars") -> None:
 
 def render_sidebar_brand(meta: dict[str, str] | None = None, cdi_data: str | None = None, usdbrl: float | None = None) -> None:
     with st.sidebar:
-        st.markdown(
-            f"""
-            <div class="brand-card">
-                <div class="brand-icon">{SVG_ICONS['brand']}</div>
-                <div>
-                    <p class="brand-title">Portfolio Studio</p>
-                    <p class="brand-sub">SQLite · Yahoo Finance · BCB</p>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        status_label = "Demo" if is_demo_mode() else "Privado"
+        brand_mark = (
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            '<path d="M3 17l6-6 4 4 8-8"></path><path d="M17 7h4v4"></path></svg>'
         )
+        brand_html = (
+            '<div class="brand-v3">'
+            '<div class="brand-v3-top">'
+            f'<div class="brand-v3-mark" aria-hidden="true">{brand_mark}</div>'
+            f'<span class="brand-v3-status"><span class="brand-v3-dot"></span>{html.escape(status_label)}</span>'
+            '</div>'
+            '<p class="brand-v3-title">Portfolio <span>Studio</span></p>'
+            '</div>'
+        )
+        st.markdown(brand_html, unsafe_allow_html=True)
         if meta is not None:
             yf_dt = (meta.get("ultima_sync_yahoo") or "—")[:10]
             bcb_dt = (meta.get("ultima_sync_bcb") or "—")[:10]
             cdi_lbl = cdi_data or "—"
-            fx_lbl = f"R$ {usdbrl:.4f}" if usdbrl else "—"
-            st.markdown(
-                f"""
-                <div class="sidebar-meta-grid">
-                    <div class="sidebar-meta-item">
-                        <div class="sidebar-meta-label">Cotações</div>
-                        <div class="sidebar-meta-val">{html.escape(yf_dt)}</div>
-                    </div>
-                    <div class="sidebar-meta-item">
-                        <div class="sidebar-meta-label">BCB / CDI</div>
-                        <div class="sidebar-meta-val">{html.escape(cdi_lbl)}</div>
-                    </div>
-                    <div class="sidebar-meta-item">
-                        <div class="sidebar-meta-label">USDBRL</div>
-                        <div class="sidebar-meta-val">{html.escape(fx_lbl)}</div>
-                    </div>
-                    <div class="sidebar-meta-item">
-                        <div class="sidebar-meta-label">Sync BCB</div>
-                        <div class="sidebar-meta-val">{html.escape(bcb_dt)}</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            fx_lbl = f"R$ {usdbrl:.4f}".replace(".", ",") if usdbrl else "—"
+            rows = [
+                ("CDI BCB", cdi_lbl),
+                ("USD / BRL", fx_lbl),
+                ("Cotações", yf_dt),
+                ("Sync BCB", bcb_dt),
+            ]
+            meta_html = (
+                '<div class="meta-list">'
+                + "".join(
+                    f'<div class="meta-list-row">'
+                    f'<span class="meta-list-label">{html.escape(lbl)}</span>'
+                    f'<span class="meta-list-val">{html.escape(str(val))}</span>'
+                    f'</div>'
+                    for lbl, val in rows
+                )
+                + '</div>'
             )
+            st.markdown(meta_html, unsafe_allow_html=True)
         if not is_demo_mode() and _get_streamlit_turso_config() is not None:
             turso_err = st.session_state.get("_turso_error")
             if turso_err:
@@ -863,7 +1386,7 @@ def style_plotly(fig: go.Figure, height: int = 380, legend_top: bool = True) -> 
         margin=dict(l=16, r=16, t=44, b=16),
         hovermode="x unified",
         template="plotly_white",
-        font=dict(family="Inter, -apple-system, BlinkMacSystemFont, sans-serif", size=12, color="#334155"),
+        font=dict(family="IBM Plex Sans, -apple-system, BlinkMacSystemFont, sans-serif", size=12, color="#334155"),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         hoverlabel=dict(bgcolor="#0F172A", font_color="#F8FAFC", bordercolor="#0F172A"),
@@ -881,3 +1404,441 @@ def style_plotly(fig: go.Figure, height: int = 380, legend_top: bool = True) -> 
     fig.update_xaxes(showgrid=False, linecolor="#E2E8F0", tickfont=dict(color="#64748B"))
     fig.update_yaxes(gridcolor="rgba(148, 163, 184, 0.18)", zerolinecolor="rgba(148, 163, 184, 0.35)", tickfont=dict(color="#64748B"))
     return fig
+
+
+CLASSE_LABELS: dict[str, str] = {
+    "ACAO_BR": "Ações B3",
+    "ACAO_US": "Ações EUA",
+    "RENDA_FIXA": "Renda Fixa",
+    "CRIPTO": "Cripto",
+}
+
+
+def fmt_classe(code: object) -> str:
+    txt = str(code or "").strip()
+    return CLASSE_LABELS.get(txt, txt or "—")
+
+
+def _safe_float(val: object, default: float = 0.0) -> float:
+    try:
+        if val is None or pd.isna(val):
+            return default
+        fval = float(val)
+        return fval if math.isfinite(fval) else default
+    except Exception:
+        return default
+
+
+def _fmt_signed_brl(val: float) -> str:
+    prefix = "+" if val > 0 else ""
+    return f"{prefix}{fmt_brl(val)}"
+
+
+def render_class_summary_table(classes_df: pd.DataFrame) -> None:
+    """Renderiza o Resumo Consolidado por Classe com barra de peso integrada (.tbl-bar-panel)."""
+    if classes_df is None or classes_df.empty:
+        return
+
+    rows_html: list[str] = []
+    tot_custo = 0.0
+    tot_atual = 0.0
+    tot_aberto = 0.0
+    tot_geral = 0.0
+    n_classes = 0
+
+    for _, row in classes_df.iterrows():
+        classe = str(row.get("classe", "—"))
+        val_atual = _safe_float(row.get("valor_atual"))
+        custo = _safe_float(row.get("custo_aberto"))
+        peso = max(0.0, _safe_float(row.get("peso")))
+        lucro_ab = _safe_float(row.get("lucro_aberto"))
+        lucro_tot = _safe_float(row.get("lucro_total"))
+        rent_ab = _safe_float(row.get("rentabilidade_aberta"))
+        color = CLASS_COLORS.get(classe, PALETTE["primary"])
+        bar_w = min(100.0, peso * 100.0)
+
+        tot_custo += custo
+        tot_atual += val_atual
+        tot_aberto += lucro_ab
+        tot_geral += lucro_tot
+        if val_atual > 0:
+            n_classes += 1
+
+        res_cls = "res-pos" if lucro_ab >= 0 else "res-neg"
+        tot_cls = "txt-pos" if lucro_tot >= 0 else "txt-neg"
+        rows_html.append(
+            f'<tr>'
+            f'<td class="cls-name">{html.escape(classe)}</td>'
+            f'<td class="weight-cell"><div class="weight-wrap">'
+            f'<span class="weight-pct">{html.escape(fmt_pct(peso))}</span>'
+            f'<div class="weight-track"><div class="weight-fill" style="width:{bar_w:.2f}%;background:{color}"></div></div>'
+            f'</div></td>'
+            f'<td class="num">{html.escape(fmt_brl(custo))}</td>'
+            f'<td class="num" style="font-weight:700">{html.escape(fmt_brl(val_atual))}</td>'
+            f'<td class="num"><div class="res-stack">'
+            f'<span class="{res_cls}">{html.escape(_fmt_signed_brl(lucro_ab))}</span>'
+            f'<span class="res-sub">{html.escape(fmt_pct(rent_ab, signed=True))}</span>'
+            f'</div></td>'
+            f'<td class="num {tot_cls}">{html.escape(_fmt_signed_brl(lucro_tot))}</td>'
+            f'</tr>'
+        )
+
+    tot_rent = (tot_aberto / tot_custo) if tot_custo > 0 else 0.0
+    tot_ab_cls = "res-pos" if tot_aberto >= 0 else "res-neg"
+    tot_gen_cls = "txt-pos" if tot_geral >= 0 else "txt-neg"
+    rows_html.append(
+        f'<tr class="tbl-bar-total">'
+        f'<td>TOTAL</td>'
+        f'<td>100,00%</td>'
+        f'<td class="num">{html.escape(fmt_brl(tot_custo))}</td>'
+        f'<td class="num">{html.escape(fmt_brl(tot_atual))}</td>'
+        f'<td class="num"><div class="res-stack">'
+        f'<span class="{tot_ab_cls}">{html.escape(_fmt_signed_brl(tot_aberto))}</span>'
+        f'<span class="res-sub">{html.escape(fmt_pct(tot_rent, signed=True))}</span>'
+        f'</div></td>'
+        f'<td class="num {tot_gen_cls}">{html.escape(_fmt_signed_brl(tot_geral))}</td>'
+        f'</tr>'
+    )
+
+    plural = "classe" if n_classes == 1 else "classes"
+    table_html = (
+        '<section class="tbl-bar-panel">'
+        '<div class="tbl-bar-hdr">'
+        f'<div class="tbl-bar-title-wrap">{SVG_ICONS["custody"]}'
+        '<h2 class="tbl-bar-title">Resumo Consolidado por Classe</h2></div>'
+        f'<span class="tbl-bar-meta">{n_classes} {plural} · 100%</span>'
+        '</div>'
+        '<div class="tbl-bar-scroll"><table class="tbl-bar">'
+        '<thead><tr>'
+        '<th>Classe</th><th>Peso</th><th class="num">Custo Aberto</th>'
+        '<th class="num">Valor Atual</th><th class="num">Resultado Aberto</th>'
+        '<th class="num">Lucro Total</th>'
+        '</tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody>'
+        '</table></div></section>'
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_b3_positions_table(vis_df: pd.DataFrame) -> None:
+    """Renderiza posições B3 unificadas com barra de peso e PM/Qtd empilhados (.tbl-bar-panel)."""
+    if vis_df is None or vis_df.empty:
+        return
+
+    df_ord = vis_df.sort_values("valor_atual", ascending=False)
+    tot_custo = sum(_safe_float(v) for v in df_ord["custo_atual"])
+    tot_atual = sum(_safe_float(v) for v in df_ord["valor_atual"])
+    tot_pl = sum(_safe_float(v) for v in df_ord["lucro_nao_realizado"])
+    tot_rent = (tot_pl / tot_custo) if tot_custo > 0 else 0.0
+
+    rows_html: list[str] = []
+    for _, row in df_ord.iterrows():
+        ticker = str(row.get("ticker", "—"))
+        setor = str(row.get("setor") or "—")
+        status = str(row.get("status") or "")
+        qtd = _safe_float(row.get("quantidade"))
+        pm = _safe_float(row.get("preco_medio"))
+        preco = _safe_float(row.get("cotacao_atual"))
+        val_atual = _safe_float(row.get("valor_atual"))
+        peso = max(0.0, _safe_float(row.get("peso_carteira")))
+        pl = _safe_float(row.get("lucro_nao_realizado"))
+        rent = _safe_float(row.get("rentabilidade_preco"))
+        bar_w = min(100.0, peso * 100.0)
+        bar_style = f"width:{bar_w:.2f}%" if pl >= 0 else f"width:{bar_w:.2f}%;background:#64748B"
+        res_cls = "res-pos" if pl >= 0 else "res-neg"
+        sub_txt = setor if status in ("", "ABERTA") else f"{setor} · {status.title()}"
+
+        rows_html.append(
+            f'<tr>'
+            f'<td><div class="asset-stack">'
+            f'<span class="asset-ticker">{html.escape(ticker)}</span>'
+            f'<span class="asset-sector">{html.escape(sub_txt)}</span>'
+            f'</div></td>'
+            f'<td class="weight-cell"><div class="weight-wrap">'
+            f'<span class="weight-pct">{html.escape(fmt_pct(peso))}</span>'
+            f'<div class="weight-track"><div class="weight-fill teal" style="{bar_style}"></div></div>'
+            f'</div></td>'
+            f'<td class="num"><div class="pm-stack">'
+            f'<span class="pm-main">{html.escape(fmt_brl(pm) if pm > 0 else "—")}</span>'
+            f'<span class="pm-sub">{html.escape(f"{qtd:,.0f} un".replace(",", ".") if qtd > 0 else "—")}</span>'
+            f'</div></td>'
+            f'<td class="num">{html.escape(fmt_brl(preco) if preco > 0 else "—")}</td>'
+            f'<td class="num" style="font-weight:700">{html.escape(fmt_brl(val_atual) if val_atual > 0 else "—")}</td>'
+            f'<td class="num"><div class="res-stack">'
+            f'<span class="{res_cls}">{html.escape(_fmt_signed_brl(pl) if abs(pl) >= 1e-9 else "—")}</span>'
+            f'<span class="res-sub">{html.escape(fmt_pct(rent, signed=True) if abs(rent) >= 1e-9 else "—")}</span>'
+            f'</div></td>'
+            f'</tr>'
+        )
+
+    tot_res_cls = "res-pos" if tot_pl >= 0 else "res-neg"
+    rows_html.append(
+        f'<tr class="tbl-bar-total">'
+        f'<td>TOTAL</td><td>100,00%</td><td class="num">—</td><td class="num">—</td>'
+        f'<td class="num">{html.escape(fmt_brl(tot_atual))}</td>'
+        f'<td class="num"><div class="res-stack">'
+        f'<span class="{tot_res_cls}">{html.escape(_fmt_signed_brl(tot_pl))}</span>'
+        f'<span class="res-sub">{html.escape(fmt_pct(tot_rent, signed=True))}</span>'
+        f'</div></td></tr>'
+    )
+
+    n_rows = len(df_ord)
+    lbl = "ativo" if n_rows == 1 else "ativos"
+    table_html = (
+        '<section class="tbl-bar-panel">'
+        '<div class="tbl-bar-hdr">'
+        f'<div class="tbl-bar-title-wrap">{SVG_ICONS["bars"]}'
+        '<h2 class="tbl-bar-title">Posições — Ações B3</h2></div>'
+        f'<span class="tbl-bar-meta">{n_rows} {lbl} · {html.escape(fmt_brl(tot_atual))}</span>'
+        '</div>'
+        '<div class="tbl-bar-scroll"><table class="tbl-bar">'
+        '<thead><tr>'
+        '<th>Ativo</th><th>Peso B3</th><th class="num">PM · Qtd</th>'
+        '<th class="num">Preço Atual</th><th class="num">Valor Atual</th><th class="num">Resultado</th>'
+        '</tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody>'
+        '</table></div></section>'
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_barsi_ruler(barsi_df: pd.DataFrame, yield_pct: float, anos_dpa: int) -> None:
+    """Renderiza a Régua de Preço-Teto do Método Barsi (.ruler-panel)."""
+    if barsi_df is None or barsi_df.empty:
+        return
+
+    df_ord = barsi_df.sort_values("margem_seguranca", ascending=False)
+    rows_html: list[str] = []
+    for _, row in df_ord.iterrows():
+        ticker = str(row.get("ticker", "—"))
+        is_besst = bool(row.get("besst", False))
+        dpa = _safe_float(row.get("dpa_mercado_5a"))
+        dy_12m = _safe_float(row.get("dy_12m_mercado"))
+        atual = _safe_float(row.get("cotacao_atual"))
+        teto = _safe_float(row.get("preco_teto"))
+        margem = _safe_float(row.get("margem_seguranca"))
+        abaixo = bool(row.get("abaixo_teto", margem >= 0))
+
+        ratio = (atual / teto) if teto > 0 else 1.0
+        left_pct = min(96.0, max(4.0, ratio * 75.0))
+        marker_cls = "r-marker" if abaixo else "r-marker neg"
+        margin_cls = "r-margin" if abaixo else "r-margin neg"
+        pill_cls = "r-pill-buy" if abaixo else "r-pill-wait"
+        pill_lbl = "Comprar" if abaixo else "Aguardar"
+        if not abaixo:
+            status_txt = "Acima do teto"
+        elif margem < 0.10:
+            status_txt = "Perto do teto"
+        else:
+            status_txt = "Abaixo do teto"
+
+        besst_tag = '<span class="r-besst">BESST</span>' if is_besst else ""
+        rows_html.append(
+            f'<div class="ruler-row">'
+            f'<div><div class="r-ticker">{html.escape(ticker)}{besst_tag}</div>'
+            f'<div class="r-sub">DPA {html.escape(fmt_brl(dpa))} · DY 12m {html.escape(fmt_pct(dy_12m))}</div></div>'
+            f'<div class="r-track-wrap">'
+            f'<div class="r-track"><div class="r-ceiling" aria-hidden="true"></div>'
+            f'<div class="{marker_cls}" style="left:{left_pct:.1f}%" aria-hidden="true"></div></div>'
+            f'<div class="r-labels"><span>Atual {html.escape(fmt_brl(atual))}</span>'
+            f'<span>Teto {html.escape(fmt_brl(teto))}</span></div></div>'
+            f'<div class="r-nums"><div class="{margin_cls}">{html.escape(fmt_pct(margem, signed=True))}</div>'
+            f'<div class="r-sub">{html.escape(status_txt)}</div></div>'
+            f'<span class="{pill_cls}">{pill_lbl}</span>'
+            f'</div>'
+        )
+
+    title_txt = f"Método Barsi — Régua de Preço-Teto (DY {yield_pct:.1f}% · DPA {anos_dpa}a)"
+    panel_html = (
+        '<section class="ruler-panel">'
+        '<div class="ruler-hdr">'
+        f'<div class="ruler-hdr-left">{SVG_ICONS["target"]}'
+        f'<h2 class="ruler-title">{html.escape(title_txt)}</h2></div>'
+        '<div class="ruler-legend">'
+        '<span class="rl-item"><span class="rl-dot"></span>Atual</span>'
+        '<span class="rl-item"><span class="rl-line"></span>Teto</span>'
+        '</div></div>'
+        f'<div>{"".join(rows_html)}</div>'
+        '</section>'
+    )
+    st.markdown(panel_html, unsafe_allow_html=True)
+
+
+def render_risk_metrics_table(resumo_df: pd.DataFrame, janela_lbl: str) -> None:
+    """Renderiza Métricas de Risco × Retorno com barra proporcional de drawdown (.tbl-bar-panel)."""
+    if resumo_df is None or resumo_df.empty:
+        return
+
+    df_ord = resumo_df.sort_values("sharpe", ascending=False)
+    max_dd_abs = max((abs(_safe_float(v)) for v in df_ord["max_drawdown"]), default=0.30)
+    scale_dd = max(max_dd_abs, 0.25)
+
+    rows_html: list[str] = []
+    for _, row in df_ord.iterrows():
+        ticker = str(row.get("ticker", "—"))
+        pregoes = int(_safe_float(row.get("pregoes")))
+        ret = _safe_float(row.get("retorno_anualizado"))
+        vol = _safe_float(row.get("volatilidade_anual"))
+        sharpe = _safe_float(row.get("sharpe"))
+        max_dd = _safe_float(row.get("max_drawdown"))
+        dd_atual = _safe_float(row.get("drawdown_atual"))
+        dd_w = min(100.0, (abs(max_dd) / scale_dd) * 100.0)
+
+        ret_cls = "txt-pos" if ret > 0 else ("txt-neg" if ret < 0 else "")
+        sh_cls = "txt-pos" if sharpe >= 0.2 else ("txt-neg" if sharpe < 0 else "")
+        dd_cur_cls = "txt-neg" if dd_atual < -0.005 else ""
+        rows_html.append(
+            f'<tr>'
+            f'<td><div class="asset-stack"><span class="asset-ticker">{html.escape(ticker)}</span>'
+            f'<span class="asset-sector">{pregoes} pregões</span></div></td>'
+            f'<td class="num {ret_cls}">{html.escape(fmt_pct(ret, signed=True))}</td>'
+            f'<td class="num">{html.escape(fmt_pct(vol))}</td>'
+            f'<td class="num {sh_cls}">{html.escape(f"{sharpe:.2f}".replace(".", ","))}</td>'
+            f'<td class="num"><span class="dd-wrap">'
+            f'<span class="dd-track"><span class="dd-fill" style="width:{dd_w:.1f}%"></span></span>'
+            f'<span class="txt-neg">{html.escape(fmt_pct(max_dd, signed=True))}</span>'
+            f'</span></td>'
+            f'<td class="num {dd_cur_cls}">{html.escape(fmt_pct(dd_atual, signed=True))}</td>'
+            f'</tr>'
+        )
+
+    table_html = (
+        '<section class="tbl-bar-panel">'
+        '<div class="tbl-bar-hdr">'
+        f'<div class="tbl-bar-title-wrap">{SVG_ICONS["bars"]}'
+        '<h2 class="tbl-bar-title">Métricas de Risco × Retorno</h2></div>'
+        f'<span class="tbl-bar-meta">Janela: {html.escape(janela_lbl)}</span>'
+        '</div>'
+        '<div class="tbl-bar-scroll"><table class="tbl-bar">'
+        '<thead><tr>'
+        '<th>Ticker</th><th class="num">Retorno Anual</th><th class="num">Volatilidade</th>'
+        '<th class="num">Sharpe</th><th class="num">Max Drawdown</th><th class="num">Drawdown Atual</th>'
+        '</tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody>'
+        '</table></div></section>'
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_closed_positions_table(detalhes: dict) -> None:
+    """Renderiza resumo consolidado de Posições Encerradas (.tbl-bar-panel) com linha de total."""
+    if not detalhes:
+        return
+
+    rows_html: list[str] = []
+    tot_inv = 0.0
+    tot_rec = 0.0
+    tot_res = 0.0
+
+    for ticker, info in detalhes.items():
+        rs = info.get("resumo", {})
+        inv = _safe_float(rs.get("valor_compras"))
+        vendas = _safe_float(rs.get("valor_vendas"))
+        proventos = _safe_float(rs.get("proventos_recebidos"))
+        rec = vendas + proventos
+        res_tot = _safe_float(rs.get("resultado_total"))
+        rent = _safe_float(rs.get("retorno_simples"))
+        tot_inv += inv
+        tot_rec += rec
+        tot_res += res_tot
+
+        datas: list[pd.Timestamp] = []
+        for k in ("compras", "vendas"):
+            df_k = info.get(k)
+            if df_k is not None and not df_k.empty and "data" in df_k.columns:
+                datas.extend(pd.to_datetime(df_k["data"], errors="coerce").dropna().tolist())
+        if datas:
+            y_min, y_max = min(datas).year, max(datas).year
+            periodo = f"{y_min}" if y_min == y_max else f"{y_min}–{y_max}"
+        else:
+            periodo = "—"
+
+        res_cls = "txt-pos" if res_tot >= 0 else "txt-neg"
+        rows_html.append(
+            f'<tr>'
+            f'<td><strong>{html.escape(str(ticker))}</strong></td>'
+            f'<td>{html.escape(periodo)}</td>'
+            f'<td class="num">{html.escape(fmt_brl(inv))}</td>'
+            f'<td class="num">{html.escape(fmt_brl(rec))}</td>'
+            f'<td class="num {res_cls}">{html.escape(_fmt_signed_brl(res_tot))}</td>'
+            f'<td class="num {res_cls}">{html.escape(fmt_pct(rent, signed=True))}</td>'
+            f'</tr>'
+        )
+
+    tot_rent = (tot_res / tot_inv) if tot_inv > 0 else 0.0
+    tot_cls = "txt-pos" if tot_res >= 0 else "txt-neg"
+    rows_html.append(
+        f'<tr class="tbl-bar-total">'
+        f'<td>TOTAL</td><td>—</td>'
+        f'<td class="num">{html.escape(fmt_brl(tot_inv))}</td>'
+        f'<td class="num">{html.escape(fmt_brl(tot_rec))}</td>'
+        f'<td class="num {tot_cls}">{html.escape(_fmt_signed_brl(tot_res))}</td>'
+        f'<td class="num {tot_cls}">{html.escape(fmt_pct(tot_rent, signed=True))}</td>'
+        f'</tr>'
+    )
+
+    n = len(detalhes)
+    lbl = "ciclo encerrado" if n == 1 else "ciclos encerrados"
+    table_html = (
+        '<section class="tbl-bar-panel">'
+        '<div class="tbl-bar-hdr">'
+        f'<div class="tbl-bar-title-wrap">{SVG_ICONS["shield"]}'
+        '<h2 class="tbl-bar-title">Posições Encerradas (Ciclos Auditados)</h2></div>'
+        f'<span class="tbl-bar-meta">{n} {lbl}</span>'
+        '</div>'
+        '<div class="tbl-bar-scroll"><table class="tbl-bar">'
+        '<thead><tr>'
+        '<th>Ticker</th><th>Período</th><th class="num">Investido</th>'
+        '<th class="num">Recebido</th><th class="num">Lucro Realizado</th><th class="num">Rentab.</th>'
+        '</tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody>'
+        '</table></div></section>'
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_aportes_timeline(ap_df: pd.DataFrame, filtro_corr: str = "Todas") -> None:
+    """Renderiza o Histórico de Aportes em linha do tempo cronológica (.ap-tl-panel)."""
+    if ap_df is None or ap_df.empty:
+        return
+
+    df_ord = ap_df.sort_values("data", ascending=False)
+    items_html: list[str] = []
+    total_brl = 0.0
+    for _, row in df_ord.iterrows():
+        dt_raw = pd.to_datetime(row.get("data"), errors="coerce")
+        dt_lbl = dt_raw.strftime("%d/%m/%Y") if pd.notna(dt_raw) else "—"
+        corretora = str(row.get("corretora") or "—")
+        classe = fmt_classe(row.get("classe"))
+        val_brl = _safe_float(row.get("valor_brl"))
+        val_usd = _safe_float(row.get("valor_usd"))
+        total_brl += val_brl
+        sub_parts = [corretora, classe]
+        if val_usd > 0:
+            sub_parts.append(fmt_usd(val_usd))
+        items_html.append(
+            f'<div class="ap-tl-item">'
+            f'<div><div class="ap-tl-date">{html.escape(dt_lbl)}</div>'
+            f'<div class="ap-tl-sub">{html.escape(" · ".join(sub_parts))}</div></div>'
+            f'<span class="ap-tl-val">{html.escape(fmt_brl(val_brl))}</span>'
+            f'</div>'
+        )
+
+    n = len(df_ord)
+    media = (total_brl / n) if n > 0 else 0.0
+    lbl = "transferência" if n == 1 else "transferências"
+    title = "Histórico de Aportes" if filtro_corr == "Todas" else f"Histórico de Aportes — {filtro_corr}"
+    panel_html = (
+        '<div class="ap-tl-panel">'
+        '<div class="ap-tl-hdr">'
+        f'<div class="ap-tl-title-wrap">{SVG_ICONS["deposits"]}'
+        f'<h2 class="ap-tl-title">{html.escape(title)}</h2></div>'
+        f'<span class="ap-tl-count">{n} {lbl}</span>'
+        '</div>'
+        f'<div class="ap-tl-list">{"".join(items_html)}</div>'
+        '<div class="ap-tl-foot">'
+        f'<span class="ap-tl-foot-lbl">Total · Média {html.escape(fmt_brl(media))}</span>'
+        f'<span class="ap-tl-foot-val">{html.escape(fmt_brl(total_brl))}</span>'
+        '</div></div>'
+    )
+    st.markdown(panel_html, unsafe_allow_html=True)
