@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import html
 import math
 import os
 from pathlib import Path
 import sys
 from typing import Callable
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
+try:
+    MARKET_SYNC_TZ = ZoneInfo("America/Sao_Paulo")
+except ZoneInfoNotFoundError:
+    MARKET_SYNC_TZ = timezone(timedelta(hours=-3))
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
@@ -601,6 +608,68 @@ def _resolve_private_db_path() -> Path:
     return DEFAULT_DB_PATH
 
 
+def is_market_sync_stale(last_sync_iso: str | None, *, now: datetime | None = None) -> bool:
+    """Retorna True se a última sincronização de mercado for vazia, inválida ou de um dia anterior (BRT)."""
+    if not last_sync_iso or not str(last_sync_iso).strip():
+        return True
+    txt = str(last_sync_iso).strip()
+    if txt.endswith("Z"):
+        txt = txt[:-1] + "+00:00"
+    try:
+        last_dt = datetime.fromisoformat(txt)
+    except ValueError:
+        return True
+    if last_dt.tzinfo is None:
+        last_dt = last_dt.replace(tzinfo=timezone.utc)
+    now_dt = now if now is not None else datetime.now(MARKET_SYNC_TZ)
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=MARKET_SYNC_TZ)
+    return last_dt.astimezone(MARKET_SYNC_TZ).date() < now_dt.astimezone(MARKET_SYNC_TZ).date()
+
+
+def ensure_daily_market_synced(
+    repo: PortfolioRepository,
+    *,
+    now: datetime | None = None,
+) -> bool:
+    """Executa sync incremental diária de mercado (Yahoo + BCB) na primeira abertura autenticada do dia."""
+    if is_demo_mode():
+        return False
+    if os.environ.get("CARTEIRA_DISABLE_AUTO_MARKET_SYNC", "").strip().lower() in {"1", "true", "yes"}:
+        return False
+    if st.session_state.get("_market_auto_sync_checked"):
+        return False
+    st.session_state["_market_auto_sync_checked"] = True
+
+    with get_connection(repo.db_path) as conn:
+        has_ativos = conn.execute("SELECT 1 FROM ativos LIMIT 1").fetchone() is not None
+        if not has_ativos:
+            return False
+        has_yf = conn.execute("SELECT 1 FROM precos_mercado LIMIT 1").fetchone() is not None
+        has_bcb = conn.execute("SELECT 1 FROM indices_bcb LIMIT 1").fetchone() is not None
+
+    meta = repo.get_metadados()
+    need_yf = (not has_yf) or is_market_sync_stale(meta.get("ultima_sync_yahoo"), now=now)
+    need_bcb = (not has_bcb) or is_market_sync_stale(meta.get("ultima_sync_bcb"), now=now)
+    if not need_yf and not need_bcb:
+        return False
+
+    try:
+        from carteira.market import sync_indices_bcb, sync_precos_yahoo
+
+        with st.spinner("Atualizando cotações e índices do dia..."):
+            if need_yf:
+                sync_precos_yahoo(repo, full_refresh=False)
+            if need_bcb:
+                sync_indices_bcb(repo, full_refresh=False)
+        st.cache_data.clear()
+        st.session_state.pop("_market_sync_error", None)
+        return True
+    except Exception as exc:
+        st.session_state["_market_sync_error"] = str(exc)
+        return False
+
+
 def get_repo() -> PortfolioRepository:
     if is_demo_mode():
         demo_path = _resolve_demo_db_path()
@@ -612,6 +681,7 @@ def get_repo() -> PortfolioRepository:
 
     repo = PortfolioRepository(_resolve_private_db_path())
     ensure_cloud_synced(repo)
+    ensure_daily_market_synced(repo)
     return repo
 
 

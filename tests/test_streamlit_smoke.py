@@ -32,6 +32,7 @@ def test_streamlit_page_renders_without_exception(page_rel: str, monkeypatch: py
     monkeypatch.delenv("APP_PASSWORD", raising=False)
     monkeypatch.setenv("TURSO_DATABASE_URL", "")
     monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
+    monkeypatch.setenv("CARTEIRA_DISABLE_AUTO_MARKET_SYNC", "1")
     st.cache_data.clear()
     at = AppTest.from_file(str(ROOT / page_rel), default_timeout=30)
     at.run()
@@ -52,6 +53,7 @@ def test_streamlit_page_renders_with_empty_db(
     monkeypatch.delenv("APP_PASSWORD", raising=False)
     monkeypatch.setenv("TURSO_DATABASE_URL", "")
     monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
+    monkeypatch.setenv("CARTEIRA_DISABLE_AUTO_MARKET_SYNC", "1")
     st.cache_data.clear()
     at = AppTest.from_file(str(ROOT / page_rel), default_timeout=30)
     at.run()
@@ -70,6 +72,7 @@ def test_public_demo_and_private_login_switch(
     monkeypatch.setenv("CARTEIRA_APP_PASSWORD", "segredo123")
     monkeypatch.setenv("TURSO_DATABASE_URL", "")
     monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
+    monkeypatch.setenv("CARTEIRA_DISABLE_AUTO_MARKET_SYNC", "1")
     st.cache_data.clear()
 
     # 1. Visitante sem login vê a vitrine Demo completa (demo.db é criado, private.db NÃO é tocado)
@@ -116,6 +119,7 @@ def test_demo_mode_never_calls_turso_even_when_env_vars_set(
     monkeypatch.setenv("CARTEIRA_APP_PASSWORD", "segredo123")
     monkeypatch.setenv("TURSO_DATABASE_URL", "libsql://demo-isolation.turso.io")
     monkeypatch.setenv("TURSO_AUTH_TOKEN", "tok-isolation")
+    monkeypatch.setenv("CARTEIRA_DISABLE_AUTO_MARKET_SYNC", "1")
 
     pull_calls: list[Path] = []
     monkeypatch.setattr(

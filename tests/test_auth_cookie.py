@@ -86,6 +86,7 @@ def test_apptest_login_remember_and_logout_flow(tmp_path: Path, monkeypatch: pyt
     monkeypatch.setenv("CARTEIRA_AUTH_COOKIE_SECRET", "cookie-key-test")
     monkeypatch.setenv("TURSO_DATABASE_URL", "")
     monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
+    monkeypatch.setenv("CARTEIRA_DISABLE_AUTO_MARKET_SYNC", "1")
     st.cache_data.clear()
 
     at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=30)
@@ -203,6 +204,7 @@ def test_apptest_google_login_sidebar_and_authorized_private_mode(
     monkeypatch.delenv("ALLOWED_GOOGLE_EMAILS", raising=False)
     monkeypatch.setenv("TURSO_DATABASE_URL", "")
     monkeypatch.setenv("TURSO_AUTH_TOKEN", "")
+    monkeypatch.setenv("CARTEIRA_DISABLE_AUTO_MARKET_SYNC", "1")
     monkeypatch.setattr(
         st,
         "secrets",
